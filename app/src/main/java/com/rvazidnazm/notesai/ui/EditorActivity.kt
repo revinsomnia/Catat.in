@@ -19,6 +19,7 @@ import com.rvazidnazm.notesai.data.Autosave
 import com.rvazidnazm.notesai.data.Note
 import com.rvazidnazm.notesai.databinding.ActivityEditorBinding
 import com.rvazidnazm.notesai.nota
+import com.rvazidnazm.notesai.pdf.PdfExporter
 import com.rvazidnazm.notesai.util.Images
 import com.rvazidnazm.notesai.util.Markdown
 import com.rvazidnazm.notesai.util.MarkdownInserts
@@ -44,6 +45,25 @@ class EditorActivity : AppCompatActivity() {
             } else {
                 insertAtCaret(Images.snippet(name))
             }
+        }
+    }
+
+    private val pdfLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri == null) return@registerForActivityResult
+        runCatching {
+            contentResolver.openOutputStream(uri)?.use { out ->
+                PdfExporter.export(
+                    context = this,
+                    title = binding.titleInput.text.toString(),
+                    tags = binding.tagsInput.tags,
+                    markdown = binding.bodyInput.text.toString(),
+                    out = out,
+                )
+            }
+        }.onSuccess {
+            Toast.makeText(this, R.string.pdf_saved, Toast.LENGTH_SHORT).show()
+        }.onFailure {
+            Toast.makeText(this, getString(R.string.pdf_failed, it.message.orEmpty()), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -93,7 +113,7 @@ class EditorActivity : AppCompatActivity() {
                     true
                 }
                 R.id.action_pdf -> {
-                    toastBelumTersedia(R.string.export_pdf)
+                    pdfLauncher.launch(pdfFileName())
                     true
                 }
                 R.id.action_image -> {
@@ -192,6 +212,14 @@ class EditorActivity : AppCompatActivity() {
         val at = editor.selectionStart.coerceAtLeast(0).coerceAtMost(editor.text.length)
         editor.text.insert(at, text)
         editor.setSelection((at + text.length).coerceAtMost(editor.text.length))
+    }
+
+    private fun pdfFileName(): String {
+        val raw = binding.titleInput.text.toString().ifBlank { getString(R.string.pdf_default_name) }
+        val safe = raw.replace(Regex("[^\\p{L}\\p{N}]+"), "-").trim('-').take(40).ifBlank {
+            getString(R.string.pdf_default_name)
+        }
+        return "$safe.pdf"
     }
 
     private fun confirmDelete() {

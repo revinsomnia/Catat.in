@@ -80,4 +80,7 @@
     <string name="ai_expand">Kembangkan</string>
     <string name="ai_summarize">Ringkas</string>
     <string name="ai_custom">Kustom</string>
+    <string name="pdf_saved">PDF disimpan</string>
+    <string name="pdf_failed">Gagal menyimpan PDF: %1$s</string>
+    <string name="pdf_default_name">catatan</string>
 </resources>
