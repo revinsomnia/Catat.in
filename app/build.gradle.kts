@@ -3,13 +3,13 @@ plugins {
 }
 
 android {
-    namespace = "com.rvazidnazm.notesai"
+    namespace = "com.rvazidnazm.catatin"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.rvazidnazm.notesai"
+        applicationId = "com.rvazidnazm.catatin"
         minSdk = 24
         targetSdk = 37
         versionCode = 1

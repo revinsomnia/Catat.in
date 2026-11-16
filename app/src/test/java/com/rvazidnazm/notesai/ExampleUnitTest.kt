@@ -1,4 +1,4 @@
-package com.rvazidnazm.notesai
+package com.rvazidnazm.catatin
 
 import org.junit.Test
 

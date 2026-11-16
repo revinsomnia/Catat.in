@@ -91,6 +91,17 @@
                 android:text="@string/settings_groq_key"
                 android:textAppearance="?attr/textAppearanceTitleSmall" />
 
+            <TextView
+                android:id="@+id/groqHelpText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:autoLink="web"
+                android:text="@string/settings_groq_help"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
+
             <EditText
                 android:id="@+id/groqKeyInput"
                 android:layout_width="match_parent"

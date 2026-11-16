@@ -1,4 +1,4 @@
-package com.rvazidnazm.notesai.data
+package com.rvazidnazm.catatin.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

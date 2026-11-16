@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nota</string>
+    <string name="app_name">Catat.in</string>
     <string name="note_new">Catatan baru</string>
     <string name="note_pinned">Disetel</string>
     <string name="search_hint">Cari catatan, isi, atau tag</string>
@@ -52,6 +52,7 @@
     <string name="settings_size_medium">Sedang</string>
     <string name="settings_size_large">Besar</string>
     <string name="settings_groq_key">API key Groq</string>
+    <string name="settings_groq_help">Buka console.groq.com → Buat API Key gratis lalu salin ke sini.</string>
     <string name="settings_groq_key_hint">gsk_…</string>
     <string name="settings_clear_key">Hapus key</string>
     <string name="settings_key_empty">API key tidak boleh kosong</string>

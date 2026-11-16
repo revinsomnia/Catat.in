@@ -27,7 +27,7 @@
         android:textSize="22sp"
         android:textStyle="bold" />
 
-    <com.rvazidnazm.notesai.ui.TagInputView
+    <com.rvazidnazm.catatin.ui.TagInputView
         android:id="@+id/tagsInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

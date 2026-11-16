@@ -1,4 +1,4 @@
-package com.rvazidnazm.notesai.ai
+package com.rvazidnazm.catatin.ai
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
