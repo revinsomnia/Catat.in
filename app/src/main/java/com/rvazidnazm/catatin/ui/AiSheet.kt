@@ -11,8 +11,10 @@ import com.rvazidnazm.catatin.ai.GROQ_MODELS
 import com.rvazidnazm.catatin.ai.GroqClient
 import com.rvazidnazm.catatin.ai.Prompts
 import com.rvazidnazm.catatin.databinding.SheetAiBinding
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Sheet bantuan AI: pilih aksi + model, streaming hasil Groq, lalu sisipkan ke editor.
@@ -40,7 +42,7 @@ class AiSheet(
     fun show() {
         dialog.setContentView(binding.root)
         buildActionChips()
-        buildModelChips()
+        populateModelChips(GROQ_MODELS)
 
         if (client == null) {
             binding.resultText.setText(R.string.ai_need_key)
@@ -59,6 +61,7 @@ class AiSheet(
                     dialog.dismiss()
                 }
             }
+            loadDynamicModels(client)
         }
 
         dialog.setOnDismissListener { stop() }
@@ -88,9 +91,21 @@ class AiSheet(
         }
     }
 
-    private fun buildModelChips() {
-        if (chosenModel !in GROQ_MODELS.map { it.id }) chosenModel = GROQ_MODELS.first().id
-        GROQ_MODELS.forEach { groqModel ->
+    private fun loadDynamicModels(groqClient: GroqClient) {
+        activity.lifecycleScope.launch {
+            val dynamicModels = withContext(Dispatchers.IO) {
+                groqClient.fetchModels()
+            }
+            populateModelChips(dynamicModels)
+        }
+    }
+
+    private fun populateModelChips(models: List<com.rvazidnazm.catatin.ai.GroqModel>) {
+        binding.modelChips.removeAllViews()
+        if (chosenModel !in models.map { it.id }) {
+            chosenModel = models.firstOrNull()?.id ?: GROQ_MODELS.first().id
+        }
+        models.forEach { groqModel ->
             binding.modelChips.addView(
                 Chip(activity).apply {
                     text = groqModel.label
