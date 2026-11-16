@@ -1,16 +1,184 @@
 package com.rvazidnazm.notesai
 
+import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.chip.Chip
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.rvazidnazm.notesai.data.Filter
+import com.rvazidnazm.notesai.data.SortMode
+import com.rvazidnazm.notesai.data.displayTitle
 import com.rvazidnazm.notesai.databinding.ActivityMainBinding
+import com.rvazidnazm.notesai.ui.EditorActivity
+import com.rvazidnazm.notesai.ui.NoteAdapter
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private lateinit var adapter: NoteAdapter
+    private var filter = Filter.ALL
+    private var query = ""
+    private val searchHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        adapter = NoteAdapter(
+            onClick = { startActivity(EditorActivity.intent(this, it.uuid)) },
+            onLongClick = { showActions(it) },
+        )
+        binding.notesList.layoutManager = LinearLayoutManager(this)
+        binding.notesList.adapter = adapter
+
+        binding.fabNew.setOnClickListener {
+            lifecycleScope.launch {
+                val note = nota.repo.create()
+                startActivity(EditorActivity.intent(this@MainActivity, note.uuid))
+            }
+        }
+
+        binding.searchInput.doAfterTextChanged { text ->
+            searchHandler.removeCallbacksAndMessages(null)
+            searchHandler.postDelayed({
+                query = text?.toString().orEmpty()
+                reload()
+            }, 250)
+        }
+
+        buildFilterChips()
+
+        binding.toolbar.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_sort -> {
+                    showSortDialog()
+                    true
+                }
+                R.id.action_settings -> {
+                    startActivity(Intent(this, SettingsActivity::class.java))
+                    true
+                }
+                else -> false
+            }
+        }
+
+        if (filter == Filter.TRASH) showEmptyTrashMenuItem()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        reload()
+    }
+
+    private fun buildFilterChips() {
+        binding.filterChips.removeAllViews()
+        listOf(Filter.ALL to R.string.filter_all, Filter.ARCHIVED to R.string.filter_archived, Filter.TRASH to R.string.filter_trash)
+            .forEach { (value, label) ->
+                val chip = Chip(this).apply {
+                    text = getString(label)
+                    isCheckable = true
+                    isChecked = value == filter
+                    setOnClickListener {
+                        filter = value
+                        reload()
+                    }
+                }
+                binding.filterChips.addView(chip)
+            }
+    }
+
+    private fun reload() {
+        lifecycleScope.launch {
+            val notes = nota.repo.list(query, filter, nota.settings.sort)
+            adapter.submitList(notes)
+            binding.emptyText.visibility = if (notes.isEmpty()) View.VISIBLE else View.GONE
+        }
+    }
+
+    private fun showSortDialog() {
+        val modes = listOf(
+            SortMode.UPDATED_DESC to R.string.sort_updated_desc,
+            SortMode.UPDATED_ASC to R.string.sort_updated_asc,
+            SortMode.CREATED_DESC to R.string.sort_created_desc,
+            SortMode.TITLE_ASC to R.string.sort_title_asc,
+        )
+        val labels = modes.map { getString(it.second) }.toTypedArray()
+        val checked = modes.indexOfFirst { it.first == nota.settings.sort }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.sort)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                nota.settings.sort = modes[which].first
+                dialog.dismiss()
+                reload()
+            }
+            .show()
+    }
+
+    private fun showActions(note: com.rvazidnazm.notesai.data.Note) {
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+        actions += getString(R.string.action_pin) to {
+            update(note.copy(isPinned = !note.isPinned))
+        }
+        actions += getString(R.string.action_archive) to {
+            update(note.copy(isArchived = !note.isArchived, isPinned = false))
+        }
+        if (note.isTrashed) {
+            actions += getString(R.string.action_restore) to {
+                update(note.copy(isTrashed = false, trashedAt = null))
+            }
+            actions += getString(R.string.action_delete_permanent) to {
+                confirmDelete(note.uuid)
+            }
+        } else {
+            actions += getString(R.string.action_duplicate) to {
+                lifecycleScope.launch {
+                    nota.repo.duplicate(note.uuid)
+                    reload()
+                }
+            }
+            actions += getString(R.string.action_trash) to {
+                update(note.copy(isTrashed = true, isPinned = false, trashedAt = System.currentTimeMillis()))
+            }
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(note.displayTitle())
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
+                actions[which].second.invoke()
+            }
+            .show()
+    }
+
+    private fun update(note: com.rvazidnazm.notesai.data.Note) {
+        lifecycleScope.launch {
+            nota.repo.upsert(note.copy(updatedAt = System.currentTimeMillis()))
+            reload()
+        }
+    }
+
+    private fun confirmDelete(uuid: String) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.confirm_delete_title)
+            .setMessage(R.string.confirm_delete_message)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.yes_delete) { _, _ ->
+                lifecycleScope.launch {
+                    nota.repo.delete(uuid)
+                    reload()
+                }
+            }
+            .show()
+    }
+
+    private fun showEmptyTrashMenuItem() {
+        binding.toolbar.menu.findItem(R.id.action_sort).isVisible = false
     }
 }
