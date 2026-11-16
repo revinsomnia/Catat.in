@@ -5,7 +5,10 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.InputType
+import android.widget.EditText
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
@@ -15,8 +18,12 @@ import com.rvazidnazm.notesai.data.Autosave
 import com.rvazidnazm.notesai.data.Note
 import com.rvazidnazm.notesai.databinding.ActivityEditorBinding
 import com.rvazidnazm.notesai.nota
+import com.rvazidnazm.notesai.util.Images
 import com.rvazidnazm.notesai.util.Markdown
+import com.rvazidnazm.notesai.util.MarkdownInserts
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class EditorActivity : AppCompatActivity() {
 
@@ -26,6 +33,18 @@ class EditorActivity : AppCompatActivity() {
 
     private var note: Note? = null
     private var loading = true
+
+    private val imagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val name = withContext(Dispatchers.IO) { Images.copyFrom(this@EditorActivity, uri) }
+            if (name == null) {
+                Toast.makeText(this@EditorActivity, R.string.image_failed, Toast.LENGTH_SHORT).show()
+            } else {
+                insertAtCaret(Images.snippet(name))
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,6 +68,13 @@ class EditorActivity : AppCompatActivity() {
             updateCount()
         }
 
+        FormatBar.attach(
+            binding.formatBar,
+            binding.bodyInput,
+            onLink = { askLink() },
+            onImage = { imagePicker.launch(arrayOf("image/*")) },
+        )
+
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_preview -> {
@@ -68,7 +94,7 @@ class EditorActivity : AppCompatActivity() {
                     true
                 }
                 R.id.action_image -> {
-                    toastBelumTersedia(R.string.insert_image)
+                    imagePicker.launch(arrayOf("image/*"))
                     true
                 }
                 R.id.action_delete -> {
@@ -122,6 +148,45 @@ class EditorActivity : AppCompatActivity() {
 
     private fun updateCount() {
         binding.charCount.text = getString(R.string.editor_char_count, binding.bodyInput.text.length)
+    }
+
+    private fun askLink() {
+        val input = EditText(this).apply {
+            hint = getString(R.string.link_url_hint)
+            inputType = InputType.TYPE_TEXT_VARIATION_URI
+            setText("https://")
+            setSelection(text.length)
+        }
+        val container = android.widget.FrameLayout(this).apply {
+            setPadding(48, 12, 48, 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.link_insert)
+            .setView(container)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.action_save) { _, _ ->
+                val url = input.text.toString().trim()
+                if (url.isNotEmpty()) insertLink(url)
+            }
+            .show()
+    }
+
+    private fun insertLink(url: String) {
+        val editor = binding.bodyInput
+        val start = minOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
+        val end = maxOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
+        val selected = editor.text.substring(start, end)
+        val link = MarkdownInserts.link(selected, url)
+        editor.text.replace(start, end, link)
+        editor.setSelection((start + link.length).coerceAtMost(editor.text.length))
+    }
+
+    private fun insertAtCaret(text: String) {
+        val editor = binding.bodyInput
+        val at = editor.selectionStart.coerceAtLeast(0).coerceAtMost(editor.text.length)
+        editor.text.insert(at, text)
+        editor.setSelection((at + text.length).coerceAtMost(editor.text.length))
     }
 
     private fun confirmDelete() {

@@ -59,4 +59,7 @@
     <string name="settings_data_cleared">Semua catatan dihapus</string>
     <string name="settings_storage_info">%1$d catatan, %2$d arsip, %3$d sampah</string>
     <string name="settings_tags_word">tag</string>
+    <string name="link_insert">Sisipkan tautan</string>
+    <string name="link_url_hint">https://contoh.com</string>
+    <string name="image_failed">Gambar gagal disalin</string>
 </resources>

@@ -36,7 +36,12 @@ object MarkwonFactory {
 
     /** Render markdown + span underline/highlight/align yang tidak dikenal Markwon. */
     fun render(markwon: Markwon, markdown: String, context: Context): CharSequence {
-        val stripped = InlineMarks.strip(markdown)
+        // Path `images/...` di markdown relatif; Markwon butuh file:// absolut.
+        val resolved = markdown.replace(
+            "](images/",
+            "](file://${context.filesDir.absolutePath}/images/",
+        )
+        val stripped = InlineMarks.strip(resolved)
         val builder = SpannableStringBuilder(markwon.toMarkdown(stripped.text))
         val highlight = ContextCompat.getColor(context, R.color.accent_soft)
 
