@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_primary">#E8582B</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="surface">#FBF6F0</color>
+    <color name="on_surface">#201F1C</color>
+    <color name="surface_variant">#F3EDE4</color>
+    <color name="outline">#E3DFD6</color>
+    <color name="muted">#7B756A</color>
+    <color name="accent_soft">#FBE7DF</color>
+    <color name="danger">#B3261E</color>
+</resources>
