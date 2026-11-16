@@ -8,7 +8,7 @@ import java.util.UUID
 
 class NoteRepository(private val context: Context) {
 
-    private val db = NotaDb(context)
+    val db = NotaDb(context)
 
     suspend fun list(query: String, filter: Filter, sort: SortMode, tag: String? = null): List<Note> =
         withContext(Dispatchers.IO) {
@@ -125,22 +125,4 @@ class NoteRepository(private val context: Context) {
         db.writableDatabase.delete("notes", null, null)
         Unit
     }
-
-    private fun Cursor.toNote() = Note(
-        id = getLong(getColumnIndexOrThrow("id")),
-        uuid = getString(getColumnIndexOrThrow("uuid")),
-        title = getString(getColumnIndexOrThrow("title")),
-        content = getString(getColumnIndexOrThrow("content")),
-        plainText = getString(getColumnIndexOrThrow("plainText")),
-        tags = getString(getColumnIndexOrThrow("tags"))
-            .split(",")
-            .map { it.trim() }
-            .filter { it.isNotEmpty() },
-        isPinned = getInt(getColumnIndexOrThrow("isPinned")) == 1,
-        isArchived = getInt(getColumnIndexOrThrow("isArchived")) == 1,
-        isTrashed = getInt(getColumnIndexOrThrow("isTrashed")) == 1,
-        createdAt = getLong(getColumnIndexOrThrow("createdAt")),
-        updatedAt = getLong(getColumnIndexOrThrow("updatedAt")),
-        trashedAt = getColumnIndexOrThrow("trashedAt").let { if (isNull(it)) null else getLong(it) },
-    )
 }

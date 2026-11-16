@@ -2,15 +2,20 @@ package com.rvazidnazm.notesai
 
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.rvazidnazm.notesai.ai.GROQ_MODELS
 import com.rvazidnazm.notesai.ai.GroqClient
+import com.rvazidnazm.notesai.data.BackupManager
+import com.rvazidnazm.notesai.data.SortMode
 import com.rvazidnazm.notesai.data.TextSize
 import com.rvazidnazm.notesai.data.ThemeMode
 import com.rvazidnazm.notesai.databinding.ActivitySettingsBinding
 import com.rvazidnazm.notesai.ui.Fmt
+import com.rvazidnazm.notesai.util.Images
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -18,6 +23,55 @@ import kotlinx.coroutines.withContext
 class SettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySettingsBinding
+
+    private val exportLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val error = withContext(Dispatchers.IO) {
+                runCatching {
+                    contentResolver.openOutputStream(uri)?.use { out ->
+                        BackupManager.export(nota.repo.db, Images.dir(this@SettingsActivity), out)
+                    }
+                }.exceptionOrNull()
+            }
+            Toast.makeText(
+                this@SettingsActivity,
+                if (error == null) getString(R.string.settings_backup_done) else getString(R.string.ai_failed, error.message.orEmpty()),
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
+
+    private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        BackupManager.import(nota.repo.db, Images.dir(this@SettingsActivity), input)
+                    }
+                }
+            }
+            outcome.onSuccess { result ->
+                if (result == null) {
+                    Toast.makeText(this@SettingsActivity, R.string.settings_backup_failed, Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(
+                        this@SettingsActivity,
+                        getString(R.string.settings_backup_restored, result.imported, result.skipped),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    showStorageInfo()
+                }
+            }.onFailure { error ->
+                Toast.makeText(
+                    this@SettingsActivity,
+                    getString(R.string.ai_failed, error.message.orEmpty()),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,6 +81,8 @@ class SettingsActivity : AppCompatActivity() {
 
         buildThemeChips()
         buildSizeChips()
+        buildSortChips()
+        buildModelChips()
 
         binding.groqKeyInput.setText(nota.secrets.groqKey().orEmpty())
 
@@ -64,8 +120,15 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
-        binding.clearData.setOnClickListener {
-            MaterialAlertDialogBuilder(this)
+        binding.exportBackup.setOnClickListener {
+            exportLauncher.launch("nota-backup.zip")
+        }
+
+        binding.importBackup.setOnClickListener {
+            importLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+        }
+
+        binding.clearData.setOnClickListener {            MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.settings_clear_data)
                 .setMessage(R.string.settings_clear_data_message)
                 .setNegativeButton(R.string.action_cancel, null)
@@ -117,6 +180,38 @@ class SettingsActivity : AppCompatActivity() {
                     isCheckable = true
                     isChecked = nota.settings.editorTextSize == value
                     setOnClickListener { nota.settings.editorTextSize = value }
+                },
+            )
+        }
+    }
+
+    private fun buildSortChips() {
+        val options = listOf(
+            SortMode.UPDATED_DESC to R.string.sort_updated_desc,
+            SortMode.UPDATED_ASC to R.string.sort_updated_asc,
+            SortMode.CREATED_DESC to R.string.sort_created_desc,
+            SortMode.TITLE_ASC to R.string.sort_title_asc,
+        )
+        options.forEach { (value, label) ->
+            binding.sortChips.addView(
+                Chip(this).apply {
+                    text = getString(label)
+                    isCheckable = true
+                    isChecked = nota.settings.sort == value
+                    setOnClickListener { nota.settings.sort = value }
+                },
+            )
+        }
+    }
+
+    private fun buildModelChips() {
+        GROQ_MODELS.forEach { groqModel ->
+            binding.modelChips.addView(
+                Chip(this).apply {
+                    text = groqModel.label
+                    isCheckable = true
+                    isChecked = nota.settings.groqModel == groqModel.id
+                    setOnClickListener { nota.settings.groqModel = groqModel.id }
                 },
             )
         }

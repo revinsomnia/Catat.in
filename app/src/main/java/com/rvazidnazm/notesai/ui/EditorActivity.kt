@@ -72,6 +72,10 @@ class EditorActivity : AppCompatActivity() {
         binding = ActivityEditorBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.toolbar.setNavigationOnClickListener { finish() }
+        binding.bodyInput.setTextSize(
+            android.util.TypedValue.COMPLEX_UNIT_SP,
+            nota.settings.editorTextSize.sp,
+        )
 
         autosave = Autosave(
             save = { content -> persist(content) },

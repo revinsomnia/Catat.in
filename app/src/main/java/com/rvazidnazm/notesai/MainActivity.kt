@@ -68,11 +68,15 @@ class MainActivity : AppCompatActivity() {
                     startActivity(Intent(this, SettingsActivity::class.java))
                     true
                 }
+                R.id.action_empty_trash -> {
+                    confirmEmptyTrash()
+                    true
+                }
                 else -> false
             }
         }
 
-        if (filter == Filter.TRASH) showEmptyTrashMenuItem()
+        updateTrashMenu()
     }
 
     override fun onResume() {
@@ -90,6 +94,8 @@ class MainActivity : AppCompatActivity() {
                     isChecked = value == filter
                     setOnClickListener {
                         filter = value
+                        tagFilter = null
+                        updateTrashMenu()
                         reload()
                     }
                 }
@@ -213,7 +219,23 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun showEmptyTrashMenuItem() {
-        binding.toolbar.menu.findItem(R.id.action_sort).isVisible = false
+    private fun updateTrashMenu() {
+        val trash = filter == Filter.TRASH
+        binding.toolbar.menu.findItem(R.id.action_sort)?.isVisible = !trash
+        binding.toolbar.menu.findItem(R.id.action_empty_trash)?.isVisible = trash
+    }
+
+    private fun confirmEmptyTrash() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.confirm_empty_trash_title)
+            .setMessage(R.string.confirm_empty_trash_message)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.yes_delete) { _, _ ->
+                lifecycleScope.launch {
+                    nota.repo.emptyTrash()
+                    reload()
+                }
+            }
+            .show()
     }
 }

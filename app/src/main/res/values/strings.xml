@@ -58,6 +58,14 @@
     <string name="settings_test_key">Uji key</string>
     <string name="settings_key_ok">API key Groq valid</string>
     <string name="settings_clear_data">Hapus semua data</string>
+    <string name="settings_sort">Urutan daftar</string>
+    <string name="settings_model">Model Groq</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_export">Ekspor ZIP</string>
+    <string name="settings_backup_import">Impor ZIP</string>
+    <string name="settings_backup_done">Backup tersimpan</string>
+    <string name="settings_backup_failed">Backup tidak terbaca</string>
+    <string name="settings_backup_restored">%1$d catatan dipulihkan, %2$d dilewati</string>
     <string name="settings_clear_data_message">Semua catatan akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.</string>
     <string name="settings_data_cleared">Semua catatan dihapus</string>
     <string name="settings_storage_info">%1$d catatan, %2$d arsip, %3$d sampah</string>
