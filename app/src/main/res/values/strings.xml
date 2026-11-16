@@ -29,6 +29,9 @@
     <string name="note_actions">Aksi catatan</string>
     <string name="confirm_delete_title">Hapus permanen?</string>
     <string name="confirm_delete_message">Catatan ini akan dihapus dan tidak bisa dikembalikan.</string>
+    <string name="confirm_trash_title">Pindahkan ke sampah?</string>
+    <string name="confirm_trash_message">Catatan ini akan dipindahkan ke folder sampah.</string>
+    <string name="yes_trash">Pindahkan</string>
     <string name="confirm_empty_trash_title">Kosongkan sampah?</string>
     <string name="confirm_empty_trash_message">Semua catatan di sampah akan dihapus permanen.</string>
     <string name="yes_delete">Hapus</string>

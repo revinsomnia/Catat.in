@@ -7,16 +7,16 @@ object Prompts {
     fun system(action: AiAction): String = when (action) {
         AiAction.PARAPHRASE ->
             "Kamu editor bahasa Indonesia. Tulis ulang teks pengguna dengan makna sama, lebih rapi dan mengalir. " +
-                "Balas hanya teks hasil dalam markdown, tanpa pembuka atau penjelasan."
+                "Balas hanya teks biasa, tanpa simbol #, **, * atau tabel."
         AiAction.EXPAND ->
             "Kamu penulis catatan berbahasa Indonesia. Kembangkan teks pengguna menjadi lebih lengkap dan terstruktur " +
-                "dengan markdown. Jangan menambah fakta yang tidak ada. Balas hanya hasilnya."
+                "dengan bahasa biasa, tanpa simbol markdown #, **, * atau tabel. Jangan menambah fakta yang tidak ada. Balas hanya hasilnya."
         AiAction.SUMMARIZE ->
-            "Kamu perangkum catatan. Ringkas teks pengguna menjadi poin-poin markdown yang padat dan setia pada isi. " +
-                "Balas hanya ringkasannya."
+            "Kamu perangkum catatan. Ringkas teks pengguna menjadi poin-poin bahasa biasa yang padat dan setia pada isi. " +
+                "Balasi hanya ringkasannya, tanpa simbol markdown."
         AiAction.CUSTOM ->
             "Kamu asisten penulis catatan berbahasa Indonesia. Ikuti instruksi pengguna. " +
-                "Balas hanya hasil dalam markdown, tanpa pembuka atau penjelasan."
+                "Balas hanya teks biasa, tanpa simbol #, **, * atau tabel, tanpa pembuka atau penjelasan."
     }
 
     fun user(

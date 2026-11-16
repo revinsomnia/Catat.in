@@ -89,6 +89,15 @@ class NoteRepository(private val context: Context) {
         Unit
     }
 
+    suspend fun trash(uuid: String) = withContext(Dispatchers.IO) {
+        val values = android.content.ContentValues().apply {
+            put("isTrashed", 1)
+            put("trashedAt", System.currentTimeMillis())
+        }
+        db.writableDatabase.update("notes", values, "uuid = ?", arrayOf(uuid))
+        Unit
+    }
+
     suspend fun emptyTrash(): Int = withContext(Dispatchers.IO) {
         db.writableDatabase.delete("notes", "isTrashed = 1", null)
     }

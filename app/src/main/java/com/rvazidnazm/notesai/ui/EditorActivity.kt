@@ -36,18 +36,6 @@ class EditorActivity : AppCompatActivity() {
     private var note: Note? = null
     private var loading = true
 
-    private val imagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@registerForActivityResult
-        lifecycleScope.launch {
-            val name = withContext(Dispatchers.IO) { Images.copyFrom(this@EditorActivity, uri) }
-            if (name == null) {
-                Toast.makeText(this@EditorActivity, R.string.image_failed, Toast.LENGTH_SHORT).show()
-            } else {
-                insertAtCaret(Images.snippet(name))
-            }
-        }
-    }
-
     private val pdfLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri == null) return@registerForActivityResult
         runCatching {
@@ -115,10 +103,6 @@ class EditorActivity : AppCompatActivity() {
                     pdfLauncher.launch(pdfFileName())
                     true
                 }
-                R.id.action_image -> {
-                    imagePicker.launch(arrayOf("image/*"))
-                    true
-                }
                 R.id.action_delete -> {
                     confirmDelete()
                     true
@@ -146,7 +130,7 @@ class EditorActivity : AppCompatActivity() {
             }
             note = loaded
             binding.titleInput.setText(loaded.title)
-            binding.bodyInput.setText(loaded.content)
+            binding.bodyInput.setText(Markdown.toPlainText(loaded.content))
             binding.tagsInput.tags = loaded.tags
             autosave.bumpGeneration()
             loading = false
@@ -225,13 +209,13 @@ class EditorActivity : AppCompatActivity() {
 
     private fun confirmDelete() {
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.confirm_delete_title)
-            .setMessage(R.string.confirm_delete_message)
+            .setTitle(R.string.confirm_trash_title)
+            .setMessage(R.string.confirm_trash_message)
             .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.yes_delete) { _, _ ->
+            .setPositiveButton(R.string.yes_trash) { _, _ ->
                 val uuid = note?.uuid ?: return@setPositiveButton
                 lifecycleScope.launch {
-                    nota.repo.delete(uuid)
+                    nota.repo.trash(uuid)
                     finish()
                 }
             }
@@ -257,16 +241,17 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun replaceSelectionOrAppend(text: String) {
+        val plainText = Markdown.toPlainText(text)
         val editor = binding.bodyInput
         val start = minOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
         val end = maxOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
         if (start != end) {
-            editor.text.replace(start, end, text)
-            editor.setSelection((start + text.length).coerceAtMost(editor.text.length))
+            editor.text.replace(start, end, plainText)
+            editor.setSelection((start + plainText.length).coerceAtMost(editor.text.length))
         } else {
             val separator = if (editor.text.isBlank()) "" else "\n\n"
             val at = editor.text.length
-            editor.text.append(separator + text)
+            editor.text.append(separator + plainText)
             editor.setSelection(editor.text.length.coerceAtLeast(at))
         }
     }
