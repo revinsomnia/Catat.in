@@ -14,6 +14,7 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.rvazidnazm.notesai.R
+import com.rvazidnazm.notesai.SettingsActivity
 import com.rvazidnazm.notesai.data.Autosave
 import com.rvazidnazm.notesai.data.Note
 import com.rvazidnazm.notesai.databinding.ActivityEditorBinding
@@ -88,7 +89,7 @@ class EditorActivity : AppCompatActivity() {
                     true
                 }
                 R.id.action_ai -> {
-                    toastBelumTersedia(R.string.ai)
+                    openAiSheet()
                     true
                 }
                 R.id.action_pdf -> {
@@ -210,6 +211,39 @@ class EditorActivity : AppCompatActivity() {
 
     private fun toastBelumTersedia(label: Int) {
         Toast.makeText(this, getString(R.string.belum_tersedia, getString(label)), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun openAiSheet() {
+        val editor = binding.bodyInput
+        val start = minOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
+        val end = maxOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
+        val selected = if (start != end) editor.text.substring(start, end) else null
+
+        AiSheet(
+            activity = this,
+            noteTitle = binding.titleInput.text.toString(),
+            noteText = editor.text.toString(),
+            selection = selected,
+            groqKey = nota.secrets.groqKey(),
+            model = nota.settings.groqModel,
+            onInsert = { result -> replaceSelectionOrAppend(result) },
+            onOpenSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
+        ).show()
+    }
+
+    private fun replaceSelectionOrAppend(text: String) {
+        val editor = binding.bodyInput
+        val start = minOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
+        val end = maxOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
+        if (start != end) {
+            editor.text.replace(start, end, text)
+            editor.setSelection((start + text.length).coerceAtMost(editor.text.length))
+        } else {
+            val separator = if (editor.text.isBlank()) "" else "\n\n"
+            val at = editor.text.length
+            editor.text.append(separator + text)
+            editor.setSelection(editor.text.length.coerceAtLeast(at))
+        }
     }
 
     companion object {

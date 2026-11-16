@@ -55,6 +55,8 @@
     <string name="settings_key_empty">API key tidak boleh kosong</string>
     <string name="settings_key_saved">API key disimpan</string>
     <string name="settings_key_cleared">API key dihapus</string>
+    <string name="settings_test_key">Uji key</string>
+    <string name="settings_key_ok">API key Groq valid</string>
     <string name="settings_clear_data">Hapus semua data</string>
     <string name="settings_clear_data_message">Semua catatan akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.</string>
     <string name="settings_data_cleared">Semua catatan dihapus</string>
@@ -63,4 +65,19 @@
     <string name="link_insert">Sisipkan tautan</string>
     <string name="link_url_hint">https://contoh.com</string>
     <string name="image_failed">Gambar gagal disalin</string>
+    <string name="ai_title">Bantuan AI (Groq)</string>
+    <string name="ai_action_label">Aksi</string>
+    <string name="ai_model_label">Model</string>
+    <string name="ai_custom_hint">Instruksi khusus, mis. ubah jadi bahasa formal</string>
+    <string name="ai_insert">Sisipkan</string>
+    <string name="ai_run">Jalankan</string>
+    <string name="ai_stop">Berhenti</string>
+    <string name="ai_empty">Groq tidak mengirim teks apa pun.</string>
+    <string name="ai_failed">Gagal: %1$s</string>
+    <string name="ai_need_key">Isi API key Groq dulu di Pengaturan.</string>
+    <string name="ai_open_settings">Isi API key</string>
+    <string name="ai_paraphrase">Parafrase</string>
+    <string name="ai_expand">Kembangkan</string>
+    <string name="ai_summarize">Ringkas</string>
+    <string name="ai_custom">Kustom</string>
 </resources>

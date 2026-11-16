@@ -99,6 +99,13 @@
                     android:text="@string/settings_clear_key" />
             </LinearLayout>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/testKey"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_test_key" />
+
             <TextView
                 android:id="@+id/storageInfo"
                 android:layout_width="match_parent"

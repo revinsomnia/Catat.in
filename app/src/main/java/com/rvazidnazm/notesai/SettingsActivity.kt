@@ -6,11 +6,14 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.rvazidnazm.notesai.ai.GroqClient
 import com.rvazidnazm.notesai.data.TextSize
 import com.rvazidnazm.notesai.data.ThemeMode
 import com.rvazidnazm.notesai.databinding.ActivitySettingsBinding
 import com.rvazidnazm.notesai.ui.Fmt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -41,6 +44,24 @@ class SettingsActivity : AppCompatActivity() {
             nota.secrets.clear()
             binding.groqKeyInput.setText("")
             Toast.makeText(this, R.string.settings_key_cleared, Toast.LENGTH_SHORT).show()
+        }
+
+        binding.testKey.setOnClickListener {
+            val key = nota.secrets.groqKey()
+            if (key == null) {
+                Toast.makeText(this, R.string.settings_key_empty, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            binding.testKey.isEnabled = false
+            lifecycleScope.launch {
+                val error = withContext(Dispatchers.IO) { GroqClient(key).testKey() }
+                binding.testKey.isEnabled = true
+                Toast.makeText(
+                    this@SettingsActivity,
+                    error ?: getString(R.string.settings_key_ok),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
         }
 
         binding.clearData.setOnClickListener {
