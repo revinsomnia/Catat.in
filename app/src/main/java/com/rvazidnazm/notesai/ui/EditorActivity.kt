@@ -106,9 +106,11 @@ class EditorActivity : AppCompatActivity() {
             when (item.itemId) {
                 R.id.action_preview -> {
                     startActivity(
-                        Intent(this, PreviewActivity::class.java)
-                            .putExtra(PreviewActivity.EXTRA_CONTENT, binding.bodyInput.text.toString())
-                            .putExtra(PreviewActivity.EXTRA_TITLE, binding.titleInput.text.toString()),
+                        PreviewActivity.intent(
+                            context = this,
+                            title = binding.titleInput.text.toString(),
+                            content = binding.bodyInput.text.toString(),
+                        ),
                     )
                     true
                 }
@@ -239,10 +241,6 @@ class EditorActivity : AppCompatActivity() {
                 }
             }
             .show()
-    }
-
-    private fun toastBelumTersedia(label: Int) {
-        Toast.makeText(this, getString(R.string.belum_tersedia, getString(label)), Toast.LENGTH_SHORT).show()
     }
 
     private fun openAiSheet() {

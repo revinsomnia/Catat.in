@@ -148,9 +148,4 @@ class AiSheet(
         binding.runButton.setText(R.string.ai_run)
         binding.insertButton.isEnabled = binding.resultText.text.isNotBlank()
     }
-
-    companion object {
-        fun dp(context: Context, value: Int): Int =
-            (value * context.resources.displayMetrics.density).toInt()
-    }
 }

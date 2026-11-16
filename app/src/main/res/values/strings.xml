@@ -40,7 +40,6 @@
     <string name="sort_created_desc">Terbaru dibuat</string>
     <string name="sort_title_asc">Judul A–Z</string>
     <string name="editor_char_count">%1$d karakter</string>
-    <string name="belum_tersedia">%1$s belum tersedia</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_light">Terang</string>
     <string name="settings_theme_dark">Gelap</string>
