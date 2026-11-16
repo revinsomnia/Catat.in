@@ -93,13 +93,6 @@ class EditorActivity : AppCompatActivity() {
             updateCount()
         }
 
-        FormatBar.attach(
-            binding.formatBar,
-            binding.bodyInput,
-            onLink = { askLink() },
-            onImage = { imagePicker.launch(arrayOf("image/*")) },
-        )
-
         binding.tagsInput.setOnTagsChanged { if (!loading) schedule() }
 
         binding.toolbar.setOnMenuItemClickListener { item ->
@@ -138,6 +131,8 @@ class EditorActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        // Tag yang baru diketik tapi belum di-Enter ikut tersimpan.
+        binding.tagsInput.commitPending()
         super.onPause()
         autosave.flush()
     }

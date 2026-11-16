@@ -4,6 +4,7 @@ import android.content.Context
 import android.text.InputType
 import android.util.AttributeSet
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -58,7 +59,22 @@ class TagInputView @JvmOverloads constructor(
                 false
             }
         }
+
+        // Ketikan yang belum ditekan "Done" tetap disimpan: saat fokus pindah, Enter ditekan,
+        // atau activity dijeda.
+        input.setOnFocusChangeListener { _, hasFocus -> if (!hasFocus) commit() }
+        input.setOnKeyListener { _, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_ENTER) {
+                commit()
+                true
+            } else {
+                false
+            }
+        }
     }
+
+    /** Simpan teks tag yang masih di kolom input (dipanggil sebelum activity dijeda). */
+    fun commitPending() = commit()
 
     fun setOnTagsChanged(listener: (List<String>) -> Unit) {
         changeListener = listener

@@ -34,20 +34,7 @@
         android:paddingHorizontal="20dp"
         android:paddingVertical="4dp" />
 
-    <HorizontalScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:scrollbars="none">
-
-        <LinearLayout
-            android:id="@+id/formatBar"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="4dp" />
-    </HorizontalScrollView>
+    
 
     <EditText
         android:id="@+id/bodyInput"
