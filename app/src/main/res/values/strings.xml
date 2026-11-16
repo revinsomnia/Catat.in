@@ -12,7 +12,7 @@
     <string name="insert_image">Sisipkan gambar</string>
     <string name="delete_note">Hapus catatan</string>
     <string name="title_hint">Judul catatan</string>
-    <string name="editor_hint">Mulai menulis dengan Markdown…</string>
+    <string name="editor_hint">Mulai menulis…</string>
     <string name="filter_all">Semua</string>
     <string name="filter_archived">Arsip</string>
     <string name="filter_trash">Sampah</string>
