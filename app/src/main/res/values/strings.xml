@@ -16,6 +16,7 @@
     <string name="filter_all">Semua</string>
     <string name="filter_archived">Arsip</string>
     <string name="filter_trash">Sampah</string>
+    <string name="filter_all_tags">Semua tag</string>
     <string name="action_pin">Setel / lepas</string>
     <string name="action_archive">Arsipkan / keluarkan</string>
     <string name="action_trash">Pindahkan ke sampah</string>

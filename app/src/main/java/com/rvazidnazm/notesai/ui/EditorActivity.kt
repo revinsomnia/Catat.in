@@ -75,6 +75,8 @@ class EditorActivity : AppCompatActivity() {
             onImage = { imagePicker.launch(arrayOf("image/*")) },
         )
 
+        binding.tagsInput.setOnTagsChanged { if (!loading) schedule() }
+
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_preview -> {
@@ -123,6 +125,7 @@ class EditorActivity : AppCompatActivity() {
             note = loaded
             binding.titleInput.setText(loaded.title)
             binding.bodyInput.setText(loaded.content)
+            binding.tagsInput.tags = loaded.tags
             autosave.bumpGeneration()
             loading = false
             updateCount()
@@ -140,6 +143,7 @@ class EditorActivity : AppCompatActivity() {
             title = binding.titleInput.text.toString(),
             content = content,
             plainText = Markdown.toPlainText(content),
+            tags = binding.tagsInput.tags,
             updatedAt = System.currentTimeMillis(),
         )
         note = updated

@@ -27,6 +27,13 @@
         android:textSize="22sp"
         android:textStyle="bold" />
 
+    <com.rvazidnazm.notesai.ui.TagInputView
+        android:id="@+id/tagsInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="4dp" />
+
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

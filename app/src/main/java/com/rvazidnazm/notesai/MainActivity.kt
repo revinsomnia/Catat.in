@@ -17,6 +17,7 @@ import com.rvazidnazm.notesai.data.displayTitle
 import com.rvazidnazm.notesai.databinding.ActivityMainBinding
 import com.rvazidnazm.notesai.ui.EditorActivity
 import com.rvazidnazm.notesai.ui.NoteAdapter
+import com.rvazidnazm.notesai.util.Tags
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -25,6 +26,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: NoteAdapter
     private var filter = Filter.ALL
     private var query = ""
+    private var tagFilter: String? = null
     private val searchHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,9 +99,42 @@ class MainActivity : AppCompatActivity() {
 
     private fun reload() {
         lifecycleScope.launch {
-            val notes = nota.repo.list(query, filter, nota.settings.sort)
+            val notes = nota.repo.list(query, filter, nota.settings.sort, tagFilter)
             adapter.submitList(notes)
             binding.emptyText.visibility = if (notes.isEmpty()) View.VISIBLE else View.GONE
+            renderTagChips(nota.repo.allTags())
+        }
+    }
+
+    private fun renderTagChips(tags: List<String>) {
+        binding.tagChips.removeAllViews()
+        binding.tagScroll.visibility = if (tags.isEmpty()) View.GONE else View.VISIBLE
+        if (tags.isEmpty()) return
+
+        binding.tagChips.addView(
+            Chip(this).apply {
+                text = getString(R.string.filter_all_tags)
+                isCheckable = true
+                isChecked = tagFilter == null
+                setOnClickListener {
+                    tagFilter = null
+                    reload()
+                }
+            },
+        )
+
+        tags.forEach { tag ->
+            binding.tagChips.addView(
+                Chip(this).apply {
+                    text = "#${Tags.leaf(tag)}"
+                    isCheckable = true
+                    isChecked = tagFilter == tag
+                    setOnClickListener {
+                        tagFilter = if (tagFilter == tag) null else tag
+                        reload()
+                    }
+                },
+            )
         }
     }
 

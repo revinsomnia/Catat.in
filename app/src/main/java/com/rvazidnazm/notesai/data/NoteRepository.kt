@@ -10,7 +10,7 @@ class NoteRepository(private val context: Context) {
 
     private val db = NotaDb(context)
 
-    suspend fun list(query: String, filter: Filter, sort: SortMode): List<Note> =
+    suspend fun list(query: String, filter: Filter, sort: SortMode, tag: String? = null): List<Note> =
         withContext(Dispatchers.IO) {
             val where = StringBuilder("1 = 1")
             val args = mutableListOf<String>()
@@ -18,6 +18,10 @@ class NoteRepository(private val context: Context) {
                 Filter.ALL -> where.append(" AND isTrashed = 0 AND isArchived = 0")
                 Filter.ARCHIVED -> where.append(" AND isTrashed = 0 AND isArchived = 1")
                 Filter.TRASH -> where.append(" AND isTrashed = 1")
+            }
+            if (tag != null) {
+                where.append(" AND LOWER(tags) LIKE ?")
+                args += "%$tag%"
             }
             val q = query.trim()
             if (q.isNotEmpty()) {
