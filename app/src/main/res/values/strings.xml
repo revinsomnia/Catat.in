@@ -8,6 +8,8 @@
     <string name="settings">Pengaturan</string>
     <string name="preview">Pratinjau</string>
     <string name="ai">Bantuan AI</string>
+    <string name="undo">Urungkan</string>
+    <string name="redo">Ulangi</string>
     <string name="export_pdf">Ekspor PDF</string>
     <string name="insert_image">Sisipkan gambar</string>
     <string name="delete_note">Hapus catatan</string>

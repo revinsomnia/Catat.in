@@ -44,7 +44,7 @@ class MainActivity : AppCompatActivity() {
         binding.fabNew.setOnClickListener {
             lifecycleScope.launch {
                 val note = nota.repo.create()
-                startActivity(EditorActivity.intent(this@MainActivity, note.uuid))
+                startActivity(EditorActivity.intent(this@MainActivity, note.uuid, newNote = true))
             }
         }
 

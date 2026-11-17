@@ -6,6 +6,12 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.text.method.ArrowKeyMovementMethod
+import android.text.method.ScrollingMovementMethod
+import android.view.GestureDetector
+import android.view.MotionEvent
+import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,6 +41,7 @@ class EditorActivity : AppCompatActivity() {
 
     private var note: Note? = null
     private var loading = true
+    private var editMode = false
 
     private val pdfLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri == null) return@registerForActivityResult
@@ -57,6 +64,7 @@ class EditorActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
         binding = ActivityEditorBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.toolbar.setNavigationOnClickListener { finish() }
@@ -64,6 +72,10 @@ class EditorActivity : AppCompatActivity() {
             android.util.TypedValue.COMPLEX_UNIT_SP,
             nota.settings.editorTextSize.sp,
         )
+
+        setupTouchToEdit(binding.titleInput)
+        setupTouchToEdit(binding.bodyInput)
+        setReadMode()
 
         autosave = Autosave(
             save = { content -> persist(content) },
@@ -85,6 +97,14 @@ class EditorActivity : AppCompatActivity() {
 
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.action_undo -> {
+                    binding.bodyInput.onTextContextMenuItem(android.R.id.undo)
+                    true
+                }
+                R.id.action_redo -> {
+                    binding.bodyInput.onTextContextMenuItem(android.R.id.redo)
+                    true
+                }
                 R.id.action_ai -> {
                     openAiSheet()
                     true
@@ -101,7 +121,7 @@ class EditorActivity : AppCompatActivity() {
             }
         }
 
-        load(intent.getStringExtra(EXTRA_UUID))
+        load(intent.getStringExtra(EXTRA_UUID), intent.getBooleanExtra(EXTRA_NEW, false))
     }
 
     override fun onPause() {
@@ -111,7 +131,7 @@ class EditorActivity : AppCompatActivity() {
         autosave.flush()
     }
 
-    private fun load(uuid: String?) {
+    private fun load(uuid: String?, newNote: Boolean) {
         lifecycleScope.launch {
             val loaded = if (uuid == null) {
                 nota.repo.create()
@@ -125,6 +145,11 @@ class EditorActivity : AppCompatActivity() {
             autosave.bumpGeneration()
             loading = false
             updateCount()
+            if (newNote) {
+                enterEditMode(binding.bodyInput, 0f, 0f)
+            } else {
+                setReadMode()
+            }
         }
     }
 
@@ -148,6 +173,63 @@ class EditorActivity : AppCompatActivity() {
 
     private fun updateCount() {
         binding.charCount.text = getString(R.string.editor_char_count, binding.bodyInput.text.length)
+    }
+
+    /**
+     * Mode baca: keyboard tidak muncul saat catatan dibuka. Ketuk sekali tetap
+     * mode baca (bisa menggulir), ketuk dua kali baru masuk mode edit.
+     */
+    private fun setupTouchToEdit(view: EditText) {
+        val detector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                if (editMode) return false
+                enterEditMode(view, e.x, e.y)
+                return true
+            }
+        })
+        view.setOnTouchListener { _, event ->
+            if (editMode) return@setOnTouchListener false
+            detector.onTouchEvent(event)
+            // Biarkan view menangani gulir; tap tunggal tidak memicu edit
+            // karena view belum fokus pada mode baca.
+            false
+        }
+    }
+
+    private fun setReadMode() {
+        editMode = false
+        binding.titleInput.clearFocus()
+        binding.bodyInput.clearFocus()
+        binding.titleInput.isFocusable = false
+        binding.titleInput.isFocusableInTouchMode = false
+        binding.bodyInput.isFocusable = false
+        binding.bodyInput.isFocusableInTouchMode = false
+        binding.bodyInput.movementMethod = ScrollingMovementMethod.getInstance()
+        hideKeyboard()
+    }
+
+    private fun enterEditMode(view: EditText, x: Float, y: Float) {
+        editMode = true
+        binding.titleInput.isFocusable = true
+        binding.titleInput.isFocusableInTouchMode = true
+        binding.bodyInput.isFocusable = true
+        binding.bodyInput.isFocusableInTouchMode = true
+        binding.bodyInput.movementMethod = ArrowKeyMovementMethod.getInstance()
+        view.requestFocus()
+        val offset = view.getOffsetForPosition(x, y).coerceIn(0, view.text.length)
+        view.setSelection(offset)
+        view.post { showKeyboard(view) }
+    }
+
+    private fun showKeyboard(view: EditText) {
+        if (!view.isFocused) view.requestFocus()
+        val imm = getSystemService(InputMethodManager::class.java)
+        imm.showSoftInput(view, 0)
+    }
+
+    private fun hideKeyboard() {
+        val imm = getSystemService(InputMethodManager::class.java)
+        imm.hideSoftInputFromWindow(binding.root.windowToken, 0)
     }
 
     private fun askLink() {
@@ -248,8 +330,11 @@ class EditorActivity : AppCompatActivity() {
 
     companion object {
         private const val EXTRA_UUID = "uuid"
+        private const val EXTRA_NEW = "new_note"
 
-        fun intent(context: Context, uuid: String?): Intent =
-            Intent(context, EditorActivity::class.java).putExtra(EXTRA_UUID, uuid)
+        fun intent(context: Context, uuid: String?, newNote: Boolean = false): Intent =
+            Intent(context, EditorActivity::class.java)
+                .putExtra(EXTRA_UUID, uuid)
+                .putExtra(EXTRA_NEW, newNote)
     }
 }
