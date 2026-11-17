@@ -3,12 +3,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
-        android:id="@+id/action_preview"
-        android:icon="@drawable/ic_preview"
-        android:title="@string/preview"
-        app:showAsAction="always" />
-
-    <item
         android:id="@+id/action_ai"
         android:icon="@drawable/ic_ai"
         android:title="@string/ai"

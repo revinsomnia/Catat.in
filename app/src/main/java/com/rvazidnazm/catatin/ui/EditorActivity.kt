@@ -85,16 +85,6 @@ class EditorActivity : AppCompatActivity() {
 
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                R.id.action_preview -> {
-                    startActivity(
-                        PreviewActivity.intent(
-                            context = this,
-                            title = binding.titleInput.text.toString(),
-                            content = binding.bodyInput.text.toString(),
-                        ),
-                    )
-                    true
-                }
                 R.id.action_ai -> {
                     openAiSheet()
                     true
