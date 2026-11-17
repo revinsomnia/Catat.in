@@ -1,6 +1,7 @@
 package com.rvazidnazm.catatin
 
 import android.os.Bundle
+import android.text.InputType
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -23,6 +24,7 @@ import kotlinx.coroutines.withContext
 class SettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySettingsBinding
+    private var keyVisible = false
 
     private val exportLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri == null) return@registerForActivityResult
@@ -85,6 +87,7 @@ class SettingsActivity : AppCompatActivity() {
         buildModelChips(GROQ_MODELS)
 
         binding.groqKeyInput.setText(nota.secrets.groqKey().orEmpty())
+        binding.toggleKey.setOnClickListener { toggleKeyVisibility() }
         loadDynamicModels()
 
         binding.saveKey.setOnClickListener {
@@ -145,6 +148,22 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         showStorageInfo()
+    }
+
+    private fun toggleKeyVisibility() {
+        keyVisible = !keyVisible
+        binding.groqKeyInput.inputType = if (keyVisible) {
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+        } else {
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        binding.groqKeyInput.setSelection(binding.groqKeyInput.text.length)
+        binding.toggleKey.setImageResource(
+            if (keyVisible) R.drawable.ic_visibility else R.drawable.ic_visibility_off,
+        )
+        binding.toggleKey.contentDescription = getString(
+            if (keyVisible) R.string.settings_hide_key else R.string.settings_show_key,
+        )
     }
 
     private fun buildThemeChips() {

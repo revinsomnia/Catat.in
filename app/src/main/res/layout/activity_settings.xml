@@ -102,20 +102,38 @@
                 android:textColor="@color/muted"
                 android:textSize="12sp" />
 
-            <EditText
-                android:id="@+id/groqKeyInput"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:background="@drawable/bg_field"
-                android:hint="@string/settings_groq_key_hint"
-                android:imeOptions="actionDone"
-                android:importantForAutofill="no"
-                android:inputType="textVisiblePassword"
-                android:maxLines="1"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="10dp"
-                android:textSize="14sp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/groqKeyInput"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="@string/settings_groq_key_hint"
+                    android:imeOptions="actionDone"
+                    android:importantForAutofill="no"
+                    android:inputType="textPassword"
+                    android:maxLines="1"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="10dp"
+                    android:textSize="14sp" />
+
+                <ImageButton
+                    android:id="@+id/toggleKey"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/settings_show_key"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_visibility_off" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
