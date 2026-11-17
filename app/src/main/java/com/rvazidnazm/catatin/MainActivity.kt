@@ -43,7 +43,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.fabNew.setOnClickListener {
             lifecycleScope.launch {
-                val note = nota.repo.create()
+                val note = catat.repo.create()
                 startActivity(EditorActivity.intent(this@MainActivity, note.uuid, newNote = true))
             }
         }
@@ -105,10 +105,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun reload() {
         lifecycleScope.launch {
-            val notes = nota.repo.list(query, filter, nota.settings.sort, tagFilter)
+            val notes = catat.repo.list(query, filter, catat.settings.sort, tagFilter)
             adapter.submitList(notes)
             binding.emptyText.visibility = if (notes.isEmpty()) View.VISIBLE else View.GONE
-            renderTagChips(nota.repo.allTags())
+            renderTagChips(catat.repo.allTags())
         }
     }
 
@@ -152,11 +152,11 @@ class MainActivity : AppCompatActivity() {
             SortMode.TITLE_ASC to R.string.sort_title_asc,
         )
         val labels = modes.map { getString(it.second) }.toTypedArray()
-        val checked = modes.indexOfFirst { it.first == nota.settings.sort }
+        val checked = modes.indexOfFirst { it.first == catat.settings.sort }
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.sort)
             .setSingleChoiceItems(labels, checked) { dialog, which ->
-                nota.settings.sort = modes[which].first
+                catat.settings.sort = modes[which].first
                 dialog.dismiss()
                 reload()
             }
@@ -181,7 +181,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             actions += getString(R.string.action_duplicate) to {
                 lifecycleScope.launch {
-                    nota.repo.duplicate(note.uuid)
+                    catat.repo.duplicate(note.uuid)
                     reload()
                 }
             }
@@ -200,7 +200,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun update(note: com.rvazidnazm.catatin.data.Note) {
         lifecycleScope.launch {
-            nota.repo.upsert(note.copy(updatedAt = System.currentTimeMillis()))
+            catat.repo.upsert(note.copy(updatedAt = System.currentTimeMillis()))
             reload()
         }
     }
@@ -212,7 +212,7 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(R.string.action_cancel, null)
             .setPositiveButton(R.string.yes_delete) { _, _ ->
                 lifecycleScope.launch {
-                    nota.repo.delete(uuid)
+                    catat.repo.delete(uuid)
                     reload()
                 }
             }
@@ -232,7 +232,7 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(R.string.action_cancel, null)
             .setPositiveButton(R.string.yes_delete) { _, _ ->
                 lifecycleScope.launch {
-                    nota.repo.emptyTrash()
+                    catat.repo.emptyTrash()
                     reload()
                 }
             }

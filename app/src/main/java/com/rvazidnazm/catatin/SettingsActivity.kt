@@ -32,7 +32,7 @@ class SettingsActivity : AppCompatActivity() {
             val error = withContext(Dispatchers.IO) {
                 runCatching {
                     contentResolver.openOutputStream(uri)?.use { out ->
-                        BackupManager.export(nota.repo.db, Images.dir(this@SettingsActivity), out)
+                        BackupManager.export(catat.repo.db, Images.dir(this@SettingsActivity), out)
                     }
                 }.exceptionOrNull()
             }
@@ -50,7 +50,7 @@ class SettingsActivity : AppCompatActivity() {
             val outcome = withContext(Dispatchers.IO) {
                 runCatching {
                     contentResolver.openInputStream(uri)?.use { input ->
-                        BackupManager.import(nota.repo.db, Images.dir(this@SettingsActivity), input)
+                        BackupManager.import(catat.repo.db, Images.dir(this@SettingsActivity), input)
                     }
                 }
             }
@@ -86,7 +86,7 @@ class SettingsActivity : AppCompatActivity() {
         buildSortChips()
         buildModelChips(GROQ_MODELS)
 
-        binding.groqKeyInput.setText(nota.secrets.groqKey().orEmpty())
+        binding.groqKeyInput.setText(catat.secrets.groqKey().orEmpty())
         binding.toggleKey.setOnClickListener { toggleKeyVisibility() }
         loadDynamicModels()
 
@@ -96,19 +96,19 @@ class SettingsActivity : AppCompatActivity() {
                 Toast.makeText(this, R.string.settings_key_empty, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            nota.secrets.saveGroqKey(key)
+            catat.secrets.saveGroqKey(key)
             Toast.makeText(this, R.string.settings_key_saved, Toast.LENGTH_SHORT).show()
             loadDynamicModels()
         }
 
         binding.clearKey.setOnClickListener {
-            nota.secrets.clear()
+            catat.secrets.clear()
             binding.groqKeyInput.setText("")
             Toast.makeText(this, R.string.settings_key_cleared, Toast.LENGTH_SHORT).show()
         }
 
         binding.testKey.setOnClickListener {
-            val key = nota.secrets.groqKey()
+            val key = catat.secrets.groqKey()
             if (key == null) {
                 Toast.makeText(this, R.string.settings_key_empty, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -126,7 +126,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         binding.exportBackup.setOnClickListener {
-            exportLauncher.launch("nota-backup.zip")
+            exportLauncher.launch("catatin-backup.zip")
         }
 
         binding.importBackup.setOnClickListener {
@@ -139,7 +139,7 @@ class SettingsActivity : AppCompatActivity() {
                 .setNegativeButton(R.string.action_cancel, null)
                 .setPositiveButton(R.string.yes_delete) { _, _ ->
                     lifecycleScope.launch {
-                        nota.repo.clearAll()
+                        catat.repo.clearAll()
                         Toast.makeText(this@SettingsActivity, R.string.settings_data_cleared, Toast.LENGTH_SHORT).show()
                         finish()
                     }
@@ -177,10 +177,10 @@ class SettingsActivity : AppCompatActivity() {
                 Chip(this).apply {
                     text = getString(label)
                     isCheckable = true
-                    isChecked = nota.settings.theme == value
+                    isChecked = catat.settings.theme == value
                     setOnClickListener {
-                        nota.settings.theme = value
-                        nota.settings.applyTheme()
+                        catat.settings.theme = value
+                        catat.settings.applyTheme()
                         recreate()
                     }
                 },
@@ -199,8 +199,8 @@ class SettingsActivity : AppCompatActivity() {
                 Chip(this).apply {
                     text = getString(label)
                     isCheckable = true
-                    isChecked = nota.settings.editorTextSize == value
-                    setOnClickListener { nota.settings.editorTextSize = value }
+                    isChecked = catat.settings.editorTextSize == value
+                    setOnClickListener { catat.settings.editorTextSize = value }
                 },
             )
         }
@@ -218,15 +218,15 @@ class SettingsActivity : AppCompatActivity() {
                 Chip(this).apply {
                     text = getString(label)
                     isCheckable = true
-                    isChecked = nota.settings.sort == value
-                    setOnClickListener { nota.settings.sort = value }
+                    isChecked = catat.settings.sort == value
+                    setOnClickListener { catat.settings.sort = value }
                 },
             )
         }
     }
 
     private fun loadDynamicModels() {
-        val key = nota.secrets.groqKey() ?: return
+        val key = catat.secrets.groqKey() ?: return
         lifecycleScope.launch {
             val models = withContext(Dispatchers.IO) {
                 GroqClient(key).fetchModels()
@@ -242,8 +242,8 @@ class SettingsActivity : AppCompatActivity() {
                 Chip(this).apply {
                     text = groqModel.label
                     isCheckable = true
-                    isChecked = nota.settings.groqModel == groqModel.id
-                    setOnClickListener { nota.settings.groqModel = groqModel.id }
+                    isChecked = catat.settings.groqModel == groqModel.id
+                    setOnClickListener { catat.settings.groqModel = groqModel.id }
                 },
             )
         }
@@ -251,13 +251,13 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun showStorageInfo() {
         lifecycleScope.launch {
-            val counts = nota.repo.counts()
+            val counts = catat.repo.counts()
             binding.storageInfo.text = getString(
                 R.string.settings_storage_info,
                 counts.all,
                 counts.archived,
                 counts.trash,
-            ) + "\n" + Fmt.plural(nota.repo.allTags().size, getString(R.string.settings_tags_word))
+            ) + "\n" + Fmt.plural(catat.repo.allTags().size, getString(R.string.settings_tags_word))
         }
     }
 }

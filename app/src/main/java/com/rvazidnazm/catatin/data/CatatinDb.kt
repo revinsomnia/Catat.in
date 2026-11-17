@@ -6,7 +6,17 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class NotaDb(context: Context) : SQLiteOpenHelper(context, NAME, null, VERSION), BackupStore {
+class CatatinDb(context: Context) : SQLiteOpenHelper(context, NAME, null, VERSION), BackupStore {
+
+    init {
+        // Pindahkan database lama "nota.db" ke nama baru supaya catatan lama tidak hilang.
+        val oldFile = context.getDatabasePath("nota.db")
+        val newFile = context.getDatabasePath(NAME)
+        if (oldFile.exists() && !newFile.exists()) {
+            newFile.parentFile?.mkdirs()
+            oldFile.renameTo(newFile)
+        }
+    }
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -69,7 +79,7 @@ class NotaDb(context: Context) : SQLiteOpenHelper(context, NAME, null, VERSION),
     }
 
     companion object {
-        const val NAME = "nota.db"
+        const val NAME = "catatin.db"
         const val VERSION = 1
     }
 }

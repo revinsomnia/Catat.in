@@ -40,14 +40,14 @@ class BackupTest {
 
     @Test
     fun `round trip keeps notes, tags and images`() {
-        val sourceImages = File(tempDir("nota-src"), "images").apply { mkdirs() }
+        val sourceImages = File(tempDir("catatin-src"), "images").apply { mkdirs() }
         File(sourceImages, "a.png").writeBytes(byteArrayOf(1, 2, 3))
 
         val source = FakeStore(mutableListOf(note("u1"), note("u2")))
         val zip = ByteArrayOutputStream()
         BackupManager.export(store = source, imagesDir = sourceImages, out = zip)
 
-        val targetImages = File(tempDir("nota-dst"), "images").apply { mkdirs() }
+        val targetImages = File(tempDir("catatin-dst"), "images").apply { mkdirs() }
         val target = FakeStore()
         val result = BackupManager.import(
             store = target,
@@ -65,13 +65,13 @@ class BackupTest {
 
     @Test
     fun `importing the same backup twice skips duplicates`() {
-        val sourceImages = File(tempDir("nota-src2"), "images").apply { mkdirs() }
+        val sourceImages = File(tempDir("catatin-src2"), "images").apply { mkdirs() }
         val source = FakeStore(mutableListOf(note("u1"), note("u2")))
         val zip = ByteArrayOutputStream()
         BackupManager.export(source, sourceImages, zip)
         val bytes = zip.toByteArray()
 
-        val targetImages = File(tempDir("nota-dst2"), "images").apply { mkdirs() }
+        val targetImages = File(tempDir("catatin-dst2"), "images").apply { mkdirs() }
         val target = FakeStore()
         BackupManager.import(target, targetImages, ByteArrayInputStream(bytes))
         val second = BackupManager.import(target, targetImages, ByteArrayInputStream(bytes))
@@ -89,7 +89,7 @@ class BackupTest {
             output.write("""{"app":"lain","notes":[]}""".toByteArray())
             output.closeEntry()
         }
-        val images = File(tempDir("nota-dst3"), "images").apply { mkdirs() }
+        val images = File(tempDir("catatin-dst3"), "images").apply { mkdirs() }
 
         assertThrows(IllegalArgumentException::class.java) {
             BackupManager.import(FakeStore(), images, ByteArrayInputStream(zip.toByteArray()))

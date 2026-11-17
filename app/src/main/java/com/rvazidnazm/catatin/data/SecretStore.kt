@@ -11,13 +11,28 @@ class SecretStore(private val context: Context) {
         val masterKey = MasterKey.Builder(context)
             .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
             .build()
-        EncryptedSharedPreferences.create(
+        val newPrefs = EncryptedSharedPreferences.create(
             context,
-            "nota_secret",
+            "catatin_secret",
             masterKey,
             EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
         )
+        // Salin API key dari penyimpanan lama "nota_secret" sekali saja.
+        runCatching {
+            val oldFile = java.io.File(context.applicationInfo.dataDir, "shared_prefs/nota_secret.xml")
+            if (oldFile.exists() && newPrefs.getString(KEY_GROQ, null) == null) {
+                val oldPrefs = EncryptedSharedPreferences.create(
+                    context,
+                    "nota_secret",
+                    masterKey,
+                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+                )
+                oldPrefs.getString(KEY_GROQ, null)?.let { newPrefs.edit().putString(KEY_GROQ, it).apply() }
+            }
+        }
+        newPrefs
     }
 
     fun saveGroqKey(key: String) {

@@ -24,7 +24,7 @@ import com.rvazidnazm.catatin.SettingsActivity
 import com.rvazidnazm.catatin.data.Autosave
 import com.rvazidnazm.catatin.data.Note
 import com.rvazidnazm.catatin.databinding.ActivityEditorBinding
-import com.rvazidnazm.catatin.nota
+import com.rvazidnazm.catatin.catat
 import com.rvazidnazm.catatin.pdf.PdfExporter
 import com.rvazidnazm.catatin.util.Images
 import com.rvazidnazm.catatin.util.Markdown
@@ -70,7 +70,7 @@ class EditorActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener { finish() }
         binding.bodyInput.setTextSize(
             android.util.TypedValue.COMPLEX_UNIT_SP,
-            nota.settings.editorTextSize.sp,
+            catat.settings.editorTextSize.sp,
         )
 
         setupTouchToEdit(binding.titleInput)
@@ -134,9 +134,9 @@ class EditorActivity : AppCompatActivity() {
     private fun load(uuid: String?, newNote: Boolean) {
         lifecycleScope.launch {
             val loaded = if (uuid == null) {
-                nota.repo.create()
+                catat.repo.create()
             } else {
-                nota.repo.get(uuid) ?: nota.repo.create()
+                catat.repo.get(uuid) ?: catat.repo.create()
             }
             note = loaded
             binding.titleInput.setText(loaded.title)
@@ -168,7 +168,7 @@ class EditorActivity : AppCompatActivity() {
             updatedAt = System.currentTimeMillis(),
         )
         note = updated
-        lifecycleScope.launch { nota.repo.upsert(updated) }
+        lifecycleScope.launch { catat.repo.upsert(updated) }
     }
 
     private fun updateCount() {
@@ -287,7 +287,7 @@ class EditorActivity : AppCompatActivity() {
             .setPositiveButton(R.string.yes_trash) { _, _ ->
                 val uuid = note?.uuid ?: return@setPositiveButton
                 lifecycleScope.launch {
-                    nota.repo.trash(uuid)
+                    catat.repo.trash(uuid)
                     finish()
                 }
             }
@@ -305,8 +305,8 @@ class EditorActivity : AppCompatActivity() {
             noteTitle = binding.titleInput.text.toString(),
             noteText = editor.text.toString(),
             selection = selected,
-            groqKey = nota.secrets.groqKey(),
-            model = nota.settings.groqModel,
+            groqKey = catat.secrets.groqKey(),
+            model = catat.settings.groqModel,
             onInsert = { result -> replaceSelectionOrAppend(result) },
             onOpenSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
         ).show()

@@ -18,7 +18,8 @@ import java.util.zip.ZipOutputStream
 object BackupManager {
 
     private const val ENTRY_NOTES = "notes.json"
-    private const val APP_ID = "nota"
+    private const val APP_ID = "catatin"
+    private const val LEGACY_APP_ID = "nota"
 
     fun export(store: BackupStore, imagesDir: File, out: OutputStream) {
         ZipOutputStream(BufferedOutputStream(out)).use { zip ->
@@ -65,8 +66,9 @@ object BackupManager {
 
         val text = notesJson ?: throw IllegalArgumentException("Backup tidak berisi notes.json")
         val root = JSONObject(text)
-        if (root.optString("app") != APP_ID) {
-            throw IllegalArgumentException("Berkas bukan backup Nota")
+        val appId = root.optString("app")
+        if (appId != APP_ID && appId != LEGACY_APP_ID) {
+            throw IllegalArgumentException("Berkas bukan backup Catat.in")
         }
 
         val array = root.optJSONArray("notes") ?: JSONArray()

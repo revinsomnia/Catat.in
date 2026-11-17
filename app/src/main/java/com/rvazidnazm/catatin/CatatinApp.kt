@@ -5,7 +5,7 @@ import com.rvazidnazm.catatin.data.NoteRepository
 import com.rvazidnazm.catatin.data.SecretStore
 import com.rvazidnazm.catatin.data.SettingsStore
 
-class NotaApp : Application() {
+class CatatinApp : Application() {
 
     val repo: NoteRepository by lazy { NoteRepository(this) }
     val settings: SettingsStore by lazy { SettingsStore(this) }
@@ -17,5 +17,5 @@ class NotaApp : Application() {
     }
 }
 
-val android.content.Context.nota: NotaApp
-    get() = applicationContext as NotaApp
+val android.content.Context.catat: CatatinApp
+    get() = applicationContext as CatatinApp

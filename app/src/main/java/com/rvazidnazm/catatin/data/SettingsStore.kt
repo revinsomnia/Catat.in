@@ -8,7 +8,19 @@ enum class TextSize(val sp: Float) { SM(15f), MD(16f), LG(17.5f) }
 
 class SettingsStore(context: Context) {
 
-    private val prefs = context.getSharedPreferences("nota_settings", Context.MODE_PRIVATE)
+    private val prefs = run {
+        val newPrefs = context.getSharedPreferences("catatin_settings", Context.MODE_PRIVATE)
+        // Pindahkan pengaturan dari nama lama "nota_settings" agar tidak hilang.
+        if (newPrefs.all.isEmpty()) {
+            val old = context.getSharedPreferences("nota_settings", Context.MODE_PRIVATE).all
+            if (old.isNotEmpty()) {
+                val editor = newPrefs.edit()
+                old.forEach { (key, value) -> if (value is String) editor.putString(key, value) }
+                editor.apply()
+            }
+        }
+        newPrefs
+    }
 
     var theme: ThemeMode
         get() = runCatching { ThemeMode.valueOf(prefs.getString("theme", null) ?: "") }

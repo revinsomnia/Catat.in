@@ -8,7 +8,7 @@ import java.util.UUID
 
 class NoteRepository(private val context: Context) {
 
-    val db = NotaDb(context)
+    val db = CatatinDb(context)
 
     suspend fun list(query: String, filter: Filter, sort: SortMode, tag: String? = null): List<Note> =
         withContext(Dispatchers.IO) {
