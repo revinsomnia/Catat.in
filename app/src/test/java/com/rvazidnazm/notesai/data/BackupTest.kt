@@ -2,12 +2,9 @@ package com.rvazidnazm.catatin.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import java.io.File
-import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -28,57 +25,65 @@ class BackupTest {
     private fun note(uuid: String) = Note(
         uuid = uuid,
         title = "Judul $uuid",
-        content = "Teks $uuid\n\n![](images/a.png)",
+        content = "Teks $uuid",
         plainText = "Teks $uuid",
         tags = listOf("kerja/proyek"),
         createdAt = 1,
         updatedAt = 2,
     )
 
-    private fun tempDir(prefix: String): File =
-        Files.createTempDirectory(prefix).toFile().apply { mkdirs() }
-
     @Test
-    fun `round trip keeps notes, tags and images`() {
-        val sourceImages = File(tempDir("catatin-src"), "images").apply { mkdirs() }
-        File(sourceImages, "a.png").writeBytes(byteArrayOf(1, 2, 3))
-
+    fun `round trip keeps notes and tags`() {
         val source = FakeStore(mutableListOf(note("u1"), note("u2")))
         val zip = ByteArrayOutputStream()
-        BackupManager.export(store = source, imagesDir = sourceImages, out = zip)
+        BackupManager.export(store = source, out = zip)
 
-        val targetImages = File(tempDir("catatin-dst"), "images").apply { mkdirs() }
         val target = FakeStore()
-        val result = BackupManager.import(
-            store = target,
-            imagesDir = targetImages,
-            input = ByteArrayInputStream(zip.toByteArray()),
-        )
+        val result = BackupManager.import(store = target, input = ByteArrayInputStream(zip.toByteArray()))
 
         assertEquals(2, result.imported)
         assertEquals(0, result.skipped)
         assertEquals(listOf("u1", "u2"), target.snapshot().map { it.uuid })
         assertEquals(listOf("kerja/proyek"), target.snapshot()[0].tags)
-        assertTrue(File(targetImages, "a.png").exists())
-        assertTrue(target.snapshot()[0].content.contains("images/a.png"))
     }
 
     @Test
     fun `importing the same backup twice skips duplicates`() {
-        val sourceImages = File(tempDir("catatin-src2"), "images").apply { mkdirs() }
         val source = FakeStore(mutableListOf(note("u1"), note("u2")))
         val zip = ByteArrayOutputStream()
-        BackupManager.export(source, sourceImages, zip)
+        BackupManager.export(source, zip)
         val bytes = zip.toByteArray()
 
-        val targetImages = File(tempDir("catatin-dst2"), "images").apply { mkdirs() }
         val target = FakeStore()
-        BackupManager.import(target, targetImages, ByteArrayInputStream(bytes))
-        val second = BackupManager.import(target, targetImages, ByteArrayInputStream(bytes))
+        BackupManager.import(target, ByteArrayInputStream(bytes))
+        val second = BackupManager.import(target, ByteArrayInputStream(bytes))
 
         assertEquals(0, second.imported)
         assertEquals(2, second.skipped)
         assertEquals(2, target.snapshot().size)
+    }
+
+    @Test
+    fun `old backup with images entry still imports notes`() {
+        val source = FakeStore(mutableListOf(note("u1")))
+        val zip = ByteArrayOutputStream()
+        ZipOutputStream(zip).use { output ->
+            output.putNextEntry(ZipEntry("notes.json"))
+            output.write(
+                """{"app":"catatin","notes":[{"uuid":"u1","title":"Judul","content":"teks","plainText":"teks","tags":[],"isPinned":0,"isArchived":0,"isTrashed":0,"createdAt":1,"updatedAt":2}]}"""
+                    .toByteArray(),
+            )
+            output.closeEntry()
+            output.putNextEntry(ZipEntry("images/a.png"))
+            output.write(byteArrayOf(1, 2, 3))
+            output.closeEntry()
+        }
+
+        val target = FakeStore()
+        val result = BackupManager.import(target, ByteArrayInputStream(zip.toByteArray()))
+
+        assertEquals(1, result.imported)
+        assertEquals(listOf("u1"), target.snapshot().map { it.uuid })
     }
 
     @Test
@@ -89,10 +94,9 @@ class BackupTest {
             output.write("""{"app":"lain","notes":[]}""".toByteArray())
             output.closeEntry()
         }
-        val images = File(tempDir("catatin-dst3"), "images").apply { mkdirs() }
 
         assertThrows(IllegalArgumentException::class.java) {
-            BackupManager.import(FakeStore(), images, ByteArrayInputStream(zip.toByteArray()))
+            BackupManager.import(FakeStore(), ByteArrayInputStream(zip.toByteArray()))
         }
     }
 }

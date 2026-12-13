@@ -1,19 +1,21 @@
-# Nota (Android native)
+# Catat.in (Android native)
 
 Aplikasi catatan lokal (offline-first) untuk Android: Kotlin, XML Views, Material 3, SQLite, Markdown.
-Versi native ini memakai Groq sebagai satu-satunya penyedia AI.
+Ditenagai Groq (AI online) untuk membantu menulis dan merapikan isi catatan secara instan.
 
 ## Fitur
 
-- Catatan: buat, sunting, duplikat, setel (pin), arsip, sampah, hapus permanen, kosongkan sampah.
+- 4 bagian: Semua, Favorit, Arsip, Sampah.
+- Catatan: buat, sunting, duplikat, favorit (pin), arsip, sampah, hapus permanen, kosongkan sampah.
 - Judul otomatis memakai baris pertama isi bila judul kosong.
 - Pencarian isi/judul/tag, 4 urutan (terbaru/terlama diubah, terbaru dibuat, judul A–Z).
+- Mode baca: keyboard tidak muncul otomatis, dobel tap untuk mengedit.
 - Tag hierarki (`kerja/proyek`) dengan chip editor dan filter tag di daftar.
 - Editor Markdown: toolbar format (tebal, miring, coret, garis bawah, highlight, H1–H3, daftar, checklist,
-  kutipan, kode, tautan, gambar), perataan blok, pratinjau Markwon.
+  kutipan, kode, tautan), perataan blok.
 - Autosave 400 ms, disimpan juga saat aplikasi dijeda atau activity ditutup.
 - Bantuan AI Groq (parafrase, kembangkan, ringkas, kustom) dengan streaming dan sisip hasil.
-- Ekspor PDF A4, backup ZIP (`notes.json` + `images/`) dengan impor yang melewati duplikat.
+- Ekspor PDF A4, backup ZIP (`notes.json`) dengan impor yang melewati duplikat.
 - Setelan: tema terang/gelap/sistem, ukuran teks editor, urutan daftar, model Groq, API key Groq
   (disimpan terenkripsi di `EncryptedSharedPreferences`), hapus semua data.
 
@@ -35,23 +37,23 @@ $env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
 .\gradlew.bat :app:testDebugUnitTest
 ```
 
-43 tes unit (parser Markdown, autosave, tag, SSE Groq, paginasi PDF, backup ZIP).
+49 tes unit (parser Markdown, autosave, tag, SSE Groq, paginasi PDF, backup ZIP).
 
 ## Struktur
 
 - `data/` — `NotaDb` (SQLiteOpenHelper), `NoteRepository`, `Autosave`, `SettingsStore`,
   `SecretStore` (API key), `BackupManager`.
-- `ui/` — `MainActivity` (daftar), `EditorActivity`, `PreviewActivity`, `AiSheet`, `FormatBar`,
+- `ui/` — `MainActivity` (daftar), `EditorActivity`, `AiSheet`, `FormatBar`,
   `TagInputView`, `NoteAdapter`.
 - `util/` — `Markdown` (ke teks polos), `MarkdownInserts`, `InlineMarks` (peta `<u>`, `<mark>`,
-  `<p align>` ke span), `MarkwonFactory`, `Tags`, `Images`.
+  `<p align>` ke span), `MarkwonFactory`, `Tags`.
 - `ai/` — `GroqClient` (SSE streaming), `Sse`, `Prompts`, `GroqModels`.
 - `pdf/` — `PdfExporter`.
 
 ## Catatan keputusan
 
-- Gambar disimpan di `filesDir/images/` dan dirujuk relatif (`images/…`) di markdown, supaya backup
-  ZIP tetap valid setelah dipulihkan di perangkat lain.
+- Fitur gambar dan pratinjau sudah dihapus; backup ZIP hanya berisi `notes.json`. Entri `images/`
+  dari backup lama diabaikan saat impor.
 - Perataan blok memakai `<p align="…">` yang dipetakan ke `AlignmentSpan` (Markwon tidak mendukungnya).
 - Preferensi (tema, urutan, ukuran teks) **tidak** ikut backup karena bersifat perangkat.
 - Tidak ada API key di dalam APK; key hanya dari input pengguna.

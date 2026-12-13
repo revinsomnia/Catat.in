@@ -16,7 +16,6 @@ import com.rvazidnazm.catatin.data.TextSize
 import com.rvazidnazm.catatin.data.ThemeMode
 import com.rvazidnazm.catatin.databinding.ActivitySettingsBinding
 import com.rvazidnazm.catatin.ui.Fmt
-import com.rvazidnazm.catatin.util.Images
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,7 +31,7 @@ class SettingsActivity : AppCompatActivity() {
             val error = withContext(Dispatchers.IO) {
                 runCatching {
                     contentResolver.openOutputStream(uri)?.use { out ->
-                        BackupManager.export(catat.repo.db, Images.dir(this@SettingsActivity), out)
+                        BackupManager.export(catat.repo.db, out)
                     }
                 }.exceptionOrNull()
             }
@@ -50,7 +49,7 @@ class SettingsActivity : AppCompatActivity() {
             val outcome = withContext(Dispatchers.IO) {
                 runCatching {
                     contentResolver.openInputStream(uri)?.use { input ->
-                        BackupManager.import(catat.repo.db, Images.dir(this@SettingsActivity), input)
+                        BackupManager.import(catat.repo.db, input)
                     }
                 }
             }

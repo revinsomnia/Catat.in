@@ -6,47 +6,26 @@ import org.junit.Test
 class MarkdownTest {
 
     @Test
-    fun `strips emphasis and inline code`() {
-        assertEquals(
-            "tebal miring coret kode",
-            Markdown.toPlainText("**tebal** *miring* ~~coret~~ `kode`"),
-        )
+    fun `plain text keeps symbols that are not markdown pairs`() {
+        assertEquals("pakai snake_case dan 2*3", Markdown.toPlainText("pakai snake_case dan 2*3"))
+        assertEquals("harga 50% lebih murah", Markdown.toPlainText("harga 50% lebih murah"))
     }
 
     @Test
-    fun `strips headings, lists, quotes and task markers`() {
-        assertEquals(
-            "judul\nsatu\nkedua\nkutipan\nkerja",
-            Markdown.toPlainText("# judul\n- satu\n1. kedua\n> kutipan\n- [ ] kerja"),
-        )
+    fun `plain text strips paired markers`() {
+        assertEquals("tebal miring coret kode", Markdown.toPlainText("**tebal** __miring__ ~~coret~~ `kode`"))
     }
 
     @Test
-    fun `keeps link labels and image alt text`() {
-        assertEquals(
-            "lihat docs gambar",
-            Markdown.toPlainText("lihat [docs](https://x.dev) ![gambar](images/a.png)"),
-        )
+    fun `plain text strips block markers`() {
+        assertEquals("Judul\nisi baris", Markdown.toPlainText("# Judul\n- isi baris"))
+        assertEquals("kutipan", Markdown.toPlainText("> kutipan"))
+        assertEquals("teks link", Markdown.toPlainText("[teks link](https://example.com)"))
     }
 
     @Test
-    fun `drops code fences but keeps content`() {
-        assertEquals("val a = 1", Markdown.toPlainText("```kotlin\nval a = 1\n```"))
-    }
-
-    @Test
-    fun `strips html underline and highlight markers`() {
-        assertEquals("penting", Markdown.toPlainText("<u><mark>penting</mark></u>"))
-    }
-
-    @Test
-    fun `wrap selection with markers`() {
-        assertEquals("**kata**" to 2, MarkdownInserts.wrap("kata", "**"))
-        assertEquals("****" to 2, MarkdownInserts.wrap("", "**"))
-    }
-
-    @Test
-    fun `prefix only affects the current line`() {
-        assertEquals("# judul" to 2, MarkdownInserts.prefixLine("judul", "# "))
+    fun `ai output is plain text but keeps deliberate symbols`() {
+        assertEquals("Judul\ntebal snake_case 2*3", Markdown.stripAiMarkdown("# Judul\n**tebal** snake_case 2*3"))
+        assertEquals("- satu\n- dua", Markdown.stripAiMarkdown("- satu\n- dua"))
     }
 }

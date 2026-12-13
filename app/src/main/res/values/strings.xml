@@ -1,25 +1,24 @@
 <resources>
     <string name="app_name">Catat.in</string>
     <string name="note_new">Catatan baru</string>
-    <string name="note_pinned">Disetel</string>
+    <string name="note_pinned">Favorit</string>
     <string name="search_hint">Cari catatan, isi, atau tag</string>
     <string name="notes_empty">Belum ada catatan. Tekan + untuk mulai menulis.</string>
     <string name="sort">Urutkan</string>
     <string name="settings">Pengaturan</string>
-    <string name="preview">Pratinjau</string>
     <string name="ai">Bantuan AI</string>
     <string name="undo">Urungkan</string>
     <string name="redo">Ulangi</string>
     <string name="export_pdf">Ekspor PDF</string>
-    <string name="insert_image">Sisipkan gambar</string>
     <string name="delete_note">Hapus catatan</string>
     <string name="title_hint">Judul catatan</string>
     <string name="editor_hint">Mulai menulis…</string>
     <string name="filter_all">Semua</string>
+    <string name="filter_favorite">Favorit</string>
     <string name="filter_archived">Arsip</string>
     <string name="filter_trash">Sampah</string>
     <string name="filter_all_tags">Semua tag</string>
-    <string name="action_pin">Setel / lepas</string>
+    <string name="action_pin">Favorit / lepas</string>
     <string name="action_archive">Arsipkan / keluarkan</string>
     <string name="action_trash">Pindahkan ke sampah</string>
     <string name="action_restore">Pulihkan</string>
@@ -79,7 +78,6 @@
     <string name="settings_tags_word">tag</string>
     <string name="link_insert">Sisipkan tautan</string>
     <string name="link_url_hint">https://contoh.com</string>
-    <string name="image_failed">Gambar gagal disalin</string>
     <string name="ai_title">Bantuan AI (Groq)</string>
     <string name="ai_action_label">Aksi</string>
     <string name="ai_model_label">Model</string>

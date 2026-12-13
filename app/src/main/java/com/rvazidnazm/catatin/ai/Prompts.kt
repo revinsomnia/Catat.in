@@ -13,7 +13,7 @@ object Prompts {
                 "dengan bahasa biasa, tanpa simbol markdown #, **, * atau tabel. Jangan menambah fakta yang tidak ada. Balas hanya hasilnya."
         AiAction.SUMMARIZE ->
             "Kamu perangkum catatan. Ringkas teks pengguna menjadi poin-poin bahasa biasa yang padat dan setia pada isi. " +
-                "Balasi hanya ringkasannya, tanpa simbol markdown."
+                "Balas hanya ringkasannya, tanpa simbol markdown."
         AiAction.CUSTOM ->
             "Kamu asisten penulis catatan berbahasa Indonesia. Ikuti instruksi pengguna. " +
                 "Balas hanya teks biasa, tanpa simbol #, **, * atau tabel, tanpa pembuka atau penjelasan."

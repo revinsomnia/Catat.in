@@ -42,10 +42,8 @@ class MainActivity : AppCompatActivity() {
         binding.notesList.adapter = adapter
 
         binding.fabNew.setOnClickListener {
-            lifecycleScope.launch {
-                val note = catat.repo.create()
-                startActivity(EditorActivity.intent(this@MainActivity, note.uuid, newNote = true))
-            }
+            // Catatan baru tidak dibuat di database sampai ada isi yang diketik.
+            startActivity(EditorActivity.intent(this, null, newNote = true))
         }
 
         binding.searchInput.doAfterTextChanged { text ->
@@ -86,8 +84,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildFilterChips() {
         binding.filterChips.removeAllViews()
-        listOf(Filter.ALL to R.string.filter_all, Filter.ARCHIVED to R.string.filter_archived, Filter.TRASH to R.string.filter_trash)
-            .forEach { (value, label) ->
+        listOf(
+            Filter.ALL to R.string.filter_all,
+            Filter.FAVORITE to R.string.filter_favorite,
+            Filter.ARCHIVED to R.string.filter_archived,
+            Filter.TRASH to R.string.filter_trash,
+        ).forEach { (value, label) ->
                 val chip = Chip(this).apply {
                     text = getString(label)
                     isCheckable = true

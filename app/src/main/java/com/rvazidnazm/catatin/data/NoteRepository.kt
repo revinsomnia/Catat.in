@@ -12,16 +12,13 @@ class NoteRepository(private val context: Context) {
 
     suspend fun list(query: String, filter: Filter, sort: SortMode, tag: String? = null): List<Note> =
         withContext(Dispatchers.IO) {
-            val where = StringBuilder("1 = 1")
+            val where = StringBuilder(filter.sqlWhere())
             val args = mutableListOf<String>()
-            when (filter) {
-                Filter.ALL -> where.append(" AND isTrashed = 0 AND isArchived = 0")
-                Filter.ARCHIVED -> where.append(" AND isTrashed = 0 AND isArchived = 1")
-                Filter.TRASH -> where.append(" AND isTrashed = 1")
-            }
             if (tag != null) {
-                where.append(" AND LOWER(tags) LIKE ?")
-                args += "%$tag%"
+                // Cocokkan tag utuh: #work tidak boleh ikut menarik #homework.
+                val escaped = tag.lowercase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                where.append(" AND (',' || LOWER(tags) || ',') LIKE ? ESCAPE '\\'")
+                args += "%,$escaped,%"
             }
             val q = query.trim()
             if (q.isNotEmpty()) {
@@ -57,14 +54,14 @@ class NoteRepository(private val context: Context) {
         note.copy(id = id)
     }
 
-    suspend fun create(): Note = withContext(Dispatchers.IO) {
+    /** Catatan baru yang belum ditulis ke database (dipakai sampai ada isi). */
+    fun blank(): Note {
         val now = System.currentTimeMillis()
-        val note = Note(
+        return Note(
             uuid = UUID.randomUUID().toString(),
             createdAt = now,
             updatedAt = now,
         )
-        note.copy(id = db.upsert(note))
     }
 
     suspend fun duplicate(uuid: String): Note? = withContext(Dispatchers.IO) {
@@ -106,13 +103,14 @@ class NoteRepository(private val context: Context) {
         val sql = """
             SELECT
                 SUM(CASE WHEN isTrashed = 0 AND isArchived = 0 THEN 1 ELSE 0 END),
+                SUM(CASE WHEN isTrashed = 0 AND isArchived = 0 AND isPinned = 1 THEN 1 ELSE 0 END),
                 SUM(CASE WHEN isTrashed = 0 AND isArchived = 1 THEN 1 ELSE 0 END),
                 SUM(CASE WHEN isTrashed = 1 THEN 1 ELSE 0 END)
             FROM notes
         """.trimIndent()
         db.readableDatabase.rawQuery(sql, null).use { cursor ->
             if (cursor.moveToFirst()) {
-                Counts(cursor.getInt(0), cursor.getInt(1), cursor.getInt(2))
+                Counts(cursor.getInt(0), cursor.getInt(1), cursor.getInt(2), cursor.getInt(3))
             } else {
                 Counts()
             }

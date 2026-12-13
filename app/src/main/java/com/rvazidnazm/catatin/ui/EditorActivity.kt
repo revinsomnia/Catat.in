@@ -7,9 +7,9 @@ import android.os.Handler
 import android.os.Looper
 import android.text.InputType
 import android.text.method.ArrowKeyMovementMethod
-import android.text.method.ScrollingMovementMethod
 import android.view.GestureDetector
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -23,10 +23,10 @@ import com.rvazidnazm.catatin.R
 import com.rvazidnazm.catatin.SettingsActivity
 import com.rvazidnazm.catatin.data.Autosave
 import com.rvazidnazm.catatin.data.Note
+import com.rvazidnazm.catatin.data.hasSavableContent
 import com.rvazidnazm.catatin.databinding.ActivityEditorBinding
 import com.rvazidnazm.catatin.catat
 import com.rvazidnazm.catatin.pdf.PdfExporter
-import com.rvazidnazm.catatin.util.Images
 import com.rvazidnazm.catatin.util.Markdown
 import com.rvazidnazm.catatin.util.MarkdownInserts
 import kotlinx.coroutines.Dispatchers
@@ -45,20 +45,22 @@ class EditorActivity : AppCompatActivity() {
 
     private val pdfLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri == null) return@registerForActivityResult
-        runCatching {
-            contentResolver.openOutputStream(uri)?.use { out ->
-                PdfExporter.export(
-                    context = this,
-                    title = binding.titleInput.text.toString(),
-                    tags = binding.tagsInput.tags,
-                    markdown = binding.bodyInput.text.toString(),
-                    out = out,
-                )
+        val title = binding.titleInput.text.toString()
+        val tags = binding.tagsInput.tags
+        val markdown = binding.bodyInput.text.toString()
+        lifecycleScope.launch {
+            val error = withContext(Dispatchers.IO) {
+                runCatching {
+                    contentResolver.openOutputStream(uri)?.use { out ->
+                        PdfExporter.export(context = this@EditorActivity, title = title, tags = tags, markdown = markdown, out = out)
+                    }
+                }.exceptionOrNull()
             }
-        }.onSuccess {
-            Toast.makeText(this, R.string.pdf_saved, Toast.LENGTH_SHORT).show()
-        }.onFailure {
-            Toast.makeText(this, getString(R.string.pdf_failed, it.message.orEmpty()), Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                this@EditorActivity,
+                if (error == null) getString(R.string.pdf_saved) else getString(R.string.pdf_failed, error.message.orEmpty()),
+                if (error == null) Toast.LENGTH_SHORT else Toast.LENGTH_LONG,
+            ).show()
         }
     }
 
@@ -68,13 +70,16 @@ class EditorActivity : AppCompatActivity() {
         binding = ActivityEditorBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.toolbar.setNavigationOnClickListener { finish() }
-        binding.bodyInput.setTextSize(
-            android.util.TypedValue.COMPLEX_UNIT_SP,
-            catat.settings.editorTextSize.sp,
-        )
+        val editorTextSize = catat.settings.editorTextSize.sp
+        binding.bodyInput.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, editorTextSize)
+        binding.readText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, editorTextSize)
 
-        setupTouchToEdit(binding.titleInput)
-        setupTouchToEdit(binding.bodyInput)
+        setupTouchToEdit(binding.titleInput) { x, y ->
+            enterEditMode(binding.titleInput, binding.titleInput.getOffsetForPosition(x, y))
+        }
+        setupTouchToEdit(binding.readText) { x, y ->
+            enterEditMode(binding.bodyInput, binding.readText.getOffsetForPosition(x, y))
+        }
         setReadMode()
 
         autosave = Autosave(
@@ -114,14 +119,24 @@ class EditorActivity : AppCompatActivity() {
                     true
                 }
                 R.id.action_delete -> {
-                    confirmDelete()
+                    if (note == null) finish() else confirmDelete()
                     true
                 }
                 else -> false
             }
         }
 
-        load(intent.getStringExtra(EXTRA_UUID), intent.getBooleanExtra(EXTRA_NEW, false))
+        load(
+            intent.getStringExtra(EXTRA_UUID) ?: savedInstanceState?.getString(EXTRA_UUID),
+            intent.getBooleanExtra(EXTRA_NEW, false),
+        )
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // Catatan baru belum punya UUID di intent; simpan supaya rotasi tidak
+        // membuat catatan duplikat.
+        note?.uuid?.let { outState.putString(EXTRA_UUID, it) }
     }
 
     override fun onPause() {
@@ -133,20 +148,19 @@ class EditorActivity : AppCompatActivity() {
 
     private fun load(uuid: String?, newNote: Boolean) {
         lifecycleScope.launch {
-            val loaded = if (uuid == null) {
-                catat.repo.create()
-            } else {
-                catat.repo.get(uuid) ?: catat.repo.create()
-            }
+            // Catatan baru (uuid null) belum ada di database sampai ada isinya.
+            val loaded = uuid?.let { catat.repo.get(it) }
             note = loaded
-            binding.titleInput.setText(loaded.title)
-            binding.bodyInput.setText(Markdown.toPlainText(loaded.content))
-            binding.tagsInput.tags = loaded.tags
+            binding.titleInput.setText(loaded?.title.orEmpty())
+            // Simpan isi mentah apa adanya; simbol markdown jangan dibuang saat dibuka.
+            binding.bodyInput.setText(loaded?.content.orEmpty())
+            binding.readText.text = loaded?.let { Markdown.toPlainText(it.content) }.orEmpty()
+            binding.tagsInput.tags = loaded?.tags.orEmpty()
             autosave.bumpGeneration()
             loading = false
             updateCount()
-            if (newNote) {
-                enterEditMode(binding.bodyInput, 0f, 0f)
+            if (newNote || loaded == null) {
+                enterEditMode(binding.bodyInput, 0)
             } else {
                 setReadMode()
             }
@@ -159,16 +173,27 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun persist(content: String) {
-        val current = note ?: return
-        val updated = current.copy(
-            title = binding.titleInput.text.toString(),
+        val title = binding.titleInput.text.toString()
+        val tags = binding.tagsInput.tags
+        val existing = note
+        // Catatan baru yang masih kosong (spasi/baris kosong saja) tidak disimpan.
+        if (existing == null && !hasSavableContent(title, content, tags)) return
+
+        val updated = (existing ?: catat.repo.blank()).copy(
+            title = title,
             content = content,
             plainText = Markdown.toPlainText(content),
-            tags = binding.tagsInput.tags,
+            tags = tags,
             updatedAt = System.currentTimeMillis(),
         )
         note = updated
-        lifecycleScope.launch { catat.repo.upsert(updated) }
+        // Scope aplikasi: simpan tetap jalan walau activity diputar/ditutup.
+        catat.appScope.launch {
+            val saved = catat.repo.upsert(updated)
+            withContext(Dispatchers.Main.immediate) {
+                if (note?.uuid == saved.uuid) note = saved
+            }
+        }
     }
 
     private fun updateCount() {
@@ -179,23 +204,28 @@ class EditorActivity : AppCompatActivity() {
      * Mode baca: keyboard tidak muncul saat catatan dibuka. Ketuk sekali tetap
      * mode baca (bisa menggulir), ketuk dua kali baru masuk mode edit.
      */
-    private fun setupTouchToEdit(view: EditText) {
+    private fun setupTouchToEdit(view: View, onDoubleTap: (Float, Float) -> Unit) {
         val detector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDoubleTap(e: MotionEvent): Boolean {
                 if (editMode) return false
-                enterEditMode(view, e.x, e.y)
+                onDoubleTap(e.x, e.y)
                 return true
             }
         })
         view.setOnTouchListener { _, event ->
             if (editMode) return@setOnTouchListener false
             detector.onTouchEvent(event)
-            // Biarkan view menangani gulir; tap tunggal tidak memicu edit
-            // karena view belum fokus pada mode baca.
-            false
+            // Konsumsi event supaya GestureDetector menerima ACTION_UP. ScrollView
+            // tetap bisa merebut gesture saat pengguna mulai menggulir (drag).
+            true
         }
     }
 
+    /**
+     * Isi catatan dibaca lewat ScrollView + TextView, bukan EditText, supaya
+     * gulir memakai fling/scroll bawaan Android (ada momentum dan overscroll).
+     * EditText hanya dipakai saat menulis.
+     */
     private fun setReadMode() {
         editMode = false
         binding.titleInput.clearFocus()
@@ -204,21 +234,30 @@ class EditorActivity : AppCompatActivity() {
         binding.titleInput.isFocusableInTouchMode = false
         binding.bodyInput.isFocusable = false
         binding.bodyInput.isFocusableInTouchMode = false
-        binding.bodyInput.movementMethod = ScrollingMovementMethod.getInstance()
+        binding.readText.text = Markdown.toPlainText(binding.bodyInput.text.toString())
+        binding.readScroll.visibility = View.VISIBLE
+        binding.bodyInput.visibility = View.GONE
         hideKeyboard()
     }
 
-    private fun enterEditMode(view: EditText, x: Float, y: Float) {
+    private fun enterEditMode(view: EditText, offset: Int) {
         editMode = true
         binding.titleInput.isFocusable = true
         binding.titleInput.isFocusableInTouchMode = true
         binding.bodyInput.isFocusable = true
         binding.bodyInput.isFocusableInTouchMode = true
         binding.bodyInput.movementMethod = ArrowKeyMovementMethod.getInstance()
+        binding.readScroll.visibility = View.GONE
+        binding.bodyInput.visibility = View.VISIBLE
         view.requestFocus()
-        val offset = view.getOffsetForPosition(x, y).coerceIn(0, view.text.length)
-        view.setSelection(offset)
-        view.post { showKeyboard(view) }
+        val selection = offset.coerceIn(0, view.text.length)
+        view.setSelection(selection)
+        view.post {
+            if (view === binding.bodyInput && view.text.length == selection) {
+                view.setSelection(selection)
+            }
+            showKeyboard(view)
+        }
     }
 
     private fun showKeyboard(view: EditText) {
@@ -313,7 +352,8 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun replaceSelectionOrAppend(text: String) {
-        val plainText = Markdown.toPlainText(text)
+        // Hasil AI selalu teks biasa, tapi simbol yang ditulis sengaja tetap dipertahankan.
+        val plainText = Markdown.stripAiMarkdown(text)
         val editor = binding.bodyInput
         val start = minOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
         val end = maxOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)

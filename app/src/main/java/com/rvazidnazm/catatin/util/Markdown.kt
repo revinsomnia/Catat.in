@@ -12,7 +12,10 @@ object Markdown {
     private val orderedMarker = Regex("^\\s*\\d+\\.\\s+")
     private val headingMarker = Regex("^\\s{0,3}#{1,6}\\s+")
     private val quoteMarker = Regex("^\\s*>\\s?")
-    private val emphasis = Regex("\\*\\*|__|~~|`|\\*|_")
+    // Hanya penanda berpasangan yang dibuang; simbol tunggal (snake_case, 2*3) dibiarkan.
+    private val boldOrUnderline = Regex("\\*\\*(.+?)\\*\\*|__(.+?)__")
+    private val strike = Regex("~~(.+?)~~")
+    private val inlineCode = Regex("`([^`]+)`")
     private val cellSep = Regex("^:{1,3}:$")
 
     /** Baris `| a | b |` jadi `a — b`; baris pemisah `|---|---|` dibuang. */
@@ -30,13 +33,18 @@ object Markdown {
         return terms.joinToString(" — ")
     }
 
+    /** Buang penanda format berpasangan, sisakan simbol biasa seperti `_` dan `*`. */
+    fun stripEmphasis(text: String): String = text
+        .replace(boldOrUnderline) { it.groupValues[1].ifEmpty { it.groupValues[2] } }
+        .replace(strike, "$1")
+        .replace(inlineCode, "$1")
+
     fun toPlainText(markdown: String): String {
         var text = markdown.replace("\r\n", "\n")
         text = text.replace(fencedCode) { it.groupValues[1] }
         text = text.replace(image) { it.groupValues[1] }
         text = text.replace(link) { it.groupValues[1] }
         text = text.replace(htmlTag, "")
-        text = text.replace(emphasis, "")
         // proses baris per baris: tabel dibuang, sisa marker dibuang
         text = text.lineSequence().joinToString("\n") { line ->
             // kalau baris dimulai dengan |, konversi ke teks biasa
@@ -52,6 +60,13 @@ object Markdown {
                     .trimEnd()
             }
         }
-        return text.trim()
+        return stripEmphasis(text).trim()
     }
+
+    /** Hasil AI: teks biasa. Buang penanda judul/kutip/tebal, biarkan simbol yang ditulis sengaja. */
+    fun stripAiMarkdown(text: String): String = stripEmphasis(
+        text.replace("\r\n", "\n").lineSequence().joinToString("\n") { line ->
+            line.replace(headingMarker, "").replace(quoteMarker, "").trimEnd()
+        },
+    ).trim()
 }

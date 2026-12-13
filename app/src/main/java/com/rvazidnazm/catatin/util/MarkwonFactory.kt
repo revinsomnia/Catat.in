@@ -14,8 +14,6 @@ import io.noties.markwon.ext.strikethrough.StrikethroughPlugin
 import io.noties.markwon.ext.tables.TablePlugin
 import io.noties.markwon.ext.tasklist.TaskListPlugin
 import io.noties.markwon.html.HtmlPlugin
-import io.noties.markwon.image.ImagesPlugin
-import io.noties.markwon.image.file.FileSchemeHandler
 import io.noties.markwon.linkify.LinkifyPlugin
 
 object MarkwonFactory {
@@ -23,11 +21,6 @@ object MarkwonFactory {
     fun create(context: Context): Markwon =
         Markwon.builder(context)
             .usePlugin(HtmlPlugin.create())
-            .usePlugin(
-                ImagesPlugin.create { plugin ->
-                    plugin.addSchemeHandler(FileSchemeHandler.create())
-                },
-            )
             .usePlugin(LinkifyPlugin.create())
             .usePlugin(StrikethroughPlugin.create())
             .usePlugin(TablePlugin.create(context))
@@ -36,12 +29,7 @@ object MarkwonFactory {
 
     /** Render markdown + span underline/highlight/align yang tidak dikenal Markwon. */
     fun render(markwon: Markwon, markdown: String, context: Context): CharSequence {
-        // Path `images/...` di markdown relatif; Markwon butuh file:// absolut.
-        val resolved = markdown.replace(
-            "](images/",
-            "](file://${context.filesDir.absolutePath}/images/",
-        )
-        val stripped = InlineMarks.strip(resolved)
+        val stripped = InlineMarks.strip(markdown)
         val builder = SpannableStringBuilder(markwon.toMarkdown(stripped.text))
         val highlight = ContextCompat.getColor(context, R.color.accent_soft)
 
